@@ -1,0 +1,47 @@
+<div class="app-frame">
+  <aside class="sidebar" [class.open]="navOpen()">
+    <a class="brand" routerLink="/dashboard" (click)="navOpen.set(false)">
+      <span class="brand-mark">ET</span>
+      <span>ETM<span class="brand-caption">WORKSPACE</span></span>
+    </a>
+    <div class="nav-caption">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      @for (link of links(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" (click)="navOpen.set(false)">
+          <span class="nav-dot"></span>{{ link.label }}
+        </a>
+      }
+    </nav>
+    <div class="sidebar-bottom">
+      <a routerLink="/account" routerLinkActive="active" (click)="navOpen.set(false)">Account & security</a>
+      <div class="sidebar-user">
+        <span class="avatar">{{ user()?.fullName?.charAt(0)?.toUpperCase() }}</span>
+        <span class="user-name"><strong>{{ user()?.fullName }}</strong><small>{{ user()?.role }}</small></span>
+      </div>
+    </div>
+  </aside>
+  @if (navOpen()) { <button class="scrim" aria-label="Close navigation" (click)="navOpen.set(false)"></button> }
+  <div class="main-frame">
+    <header class="workspace-header">
+      <button class="menu-button" aria-label="Open navigation" (click)="navOpen.set(!navOpen())">☰</button>
+      <span class="mobile-title">ETM Workspace</span>
+      @if (user()?.canSwitchRoles) {
+        <label class="role-selector">Viewing as
+          <select aria-label="Switch active role" [value]="user()?.role" [disabled]="switchingRole()" (change)="switchRole($event)">
+            @for (role of switchableRoles(); track role) {
+              <option [value]="role">{{ role }}</option>
+            }
+          </select>
+        </label>
+      }
+      <div class="header-profile">
+        <span class="avatar">{{ user()?.fullName?.charAt(0)?.toUpperCase() }}</span>
+        <button type="button" class="logout" [disabled]="logoutBusy()" aria-label="Sign out" title="Sign out" (click)="logout()">
+          {{ logoutBusy() ? 'Signing out…' : 'Logout' }}
+        </button>
+      </div>
+    </header>
+    @if (roleError()) { <div class="role-error" role="alert">{{ roleError() }}</div> }
+    <main class="page-content"><router-outlet /></main>
+  </div>
+</div>

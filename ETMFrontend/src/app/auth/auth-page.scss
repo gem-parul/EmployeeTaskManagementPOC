@@ -1,0 +1,234 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(320px, 0.9fr) 1.1fr;
+  background: #fff;
+}
+.brand-panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 72px clamp(36px, 8vw, 112px);
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 12% 100%, #315cc9 0, transparent 48%),
+    linear-gradient(145deg, #102247, #172f5b 70%, #1d3970);
+}
+.brand-panel::after {
+  position: absolute;
+  right: -120px;
+  bottom: -180px;
+  width: 430px;
+  height: 430px;
+  border: 1px solid #ffffff20;
+  border-radius: 50%;
+  content: '';
+  box-shadow:
+    0 0 0 44px #ffffff08,
+    0 0 0 88px #ffffff06;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 48px;
+  border: 1px solid #ffffff5c;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.06em;
+}
+.eyebrow {
+  margin: 0 0 15px;
+  color: #7484a1;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+}
+.brand-panel .eyebrow {
+  color: #a7bee9;
+}
+.brand-panel h1 {
+  margin: 0;
+  font-size: clamp(42px, 5vw, 64px);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 1.03;
+}
+.brand-copy {
+  max-width: 360px;
+  margin: 22px 0 0;
+  color: #d3ddf0;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.brand-footer {
+  position: absolute;
+  bottom: 36px;
+  color: #b7c5df;
+  font-size: 12px;
+}
+.form-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 28px 28px;
+}
+.form-wrap {
+  width: min(100%, 410px);
+}
+.form-wrap h2 {
+  margin: 0;
+  color: #18243a;
+  font-size: 30px;
+  letter-spacing: -0.04em;
+}
+.form-intro {
+  margin: 10px 0 30px;
+  color: #718096;
+  font-size: 14px;
+  line-height: 1.5;
+}
+form {
+  display: flex;
+  flex-direction: column;
+}
+label {
+  margin: 17px 0 8px;
+  color: #273449;
+  font-size: 13px;
+  font-weight: 650;
+}
+input {
+  width: 100%;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid #dce2eb;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #18243a;
+  font: inherit;
+  font-size: 14px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+input:focus {
+  border-color: #426ed0;
+  box-shadow: 0 0 0 3px #426ed01a;
+}
+input::placeholder {
+  color: #a3adbd;
+}
+small {
+  margin-top: 6px;
+  color: #b33a3a;
+  font-size: 12px;
+}
+small.hint {
+  color: #7b8799;
+  line-height: 1.45;
+}
+.form-options {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 0 23px;
+}
+a {
+  color: #315ebd;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+a:hover {
+  color: #1d4292;
+  text-decoration: underline;
+}
+button {
+  min-height: 48px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #2857b7;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #1e469c;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.switch-link {
+  margin: 26px 0 0;
+  color: #788499;
+  font-size: 13px;
+  text-align: center;
+}
+.switch-link a {
+  margin-left: 3px;
+}
+.notice {
+  margin: 18px 0 6px;
+  padding: 11px 13px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.notice.success {
+  background: #edf8f1;
+  color: #20643c;
+}
+.notice.error {
+  background: #fff1f0;
+  color: #9d2929;
+}
+.form-panel footer {
+  margin-top: 48px;
+  color: #a0a9b7;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+  }
+  .brand-panel {
+    min-height: 215px;
+    padding: 28px 28px 36px;
+  }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    margin-bottom: 22px;
+  }
+  .brand-panel h1 {
+    font-size: 36px;
+  }
+  .brand-copy,
+  .brand-footer {
+    display: none;
+  }
+  .form-panel {
+    justify-content: flex-start;
+    padding-top: 42px;
+  }
+}

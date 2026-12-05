@@ -1,0 +1,34 @@
+<section class="feature-page">
+  <header class="feature-heading"><div><p class="eyebrow">INSIGHTS</p><h1>Reports</h1><p>Monitor task delivery and export reporting data.</p></div></header>
+  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
+  <section class="feature-card report-card">
+    <div class="report-heading"><div><p class="eyebrow">TASK COMPLETION</p><h2>Tasks by status</h2><p>{{ taskCount }} tasks in this report</p></div><div class="report-total">{{ taskCount }}<small>Total tasks</small></div></div>
+    @if (loading()) { <div class="loading-state">Loading report…</div> }
+    @else if (taskMetrics().length) {
+      <div class="report-status-list">
+        @for (metric of taskMetrics(); track metric._id) {
+          <div class="report-status-row"><div class="report-status-label"><span>{{ metric._id }}</span><strong>{{ metric.count }}</strong></div><div class="report-track"><span [style.width.%]="metricPercent(metric.count)" [class]="metric._id.toLowerCase().replace(' ', '-')"></span></div></div>
+        }
+      </div>
+    } @else { <div class="empty-state"><strong>No task data yet</strong><p>Task status metrics will appear after tasks are created.</p></div> }
+  </section>
+
+  @if (isAdmin) {
+    <section class="feature-card report-card">
+      <div class="card-title"><div><p class="eyebrow">ORGANIZATION</p><h2>Department report</h2><p>Active employee counts by department.</p></div></div>
+      @if (departmentMetrics().length) {
+        <div class="department-report-grid">@for (department of departmentMetrics(); track department._id) { <div class="department-report-tile"><span class="department-code">{{ department.code }}</span><div><strong>{{ department.name }}</strong><small>{{ department.employeeCount }} active employees · {{ department.status }}</small></div></div> }</div>
+      } @else { <div class="empty-state"><strong>No departments to report</strong></div> }
+    </section>
+  }
+
+  <section class="feature-card export-card">
+    <div><p class="eyebrow">DATA EXPORT</p><h2>Download task report</h2><p>Export task records to CSV. Date filters use due dates.</p></div>
+    <div class="export-controls">
+      <label>From <input name="fromDate" type="date" [(ngModel)]="fromDate" /></label>
+      <label>To <input name="toDate" type="date" [(ngModel)]="toDate" /></label>
+      <button class="primary-button" type="button" (click)="exportCsv()" [disabled]="exporting()">{{ exporting() ? 'Preparing…' : 'Export CSV' }}</button>
+    </div>
+  </section>
+</section>

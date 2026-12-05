@@ -1,0 +1,375 @@
+Business Requirements Document (BRD)  
+
+ 
+
+Version 
+
+1.0 
+
+Date 
+
+01 December 2026 
+
+Prepared By 
+
+Parul Sahni 
+
+ 
+
+ 
+
+ 
+
+Employee Task & Performance Management System POC  
+
+ 
+
+The Employee Task & Performance Management System is a role-based company portal where employees can manage assigned tasks, managers can monitor team performance, and administrators can manage organizational data. The system combines task management and performance monitoring processes within a single platform. 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+1. POC Overview  
+
+The Employee Task & Performance Management System is a proof of concept developed using Angular and NodeJS to demonstrate task tracking, project management, employee performance reviews, and role-based access management.  
+
+The POC will provide separate experiences for Employees, Managers, and Admins while maintaining a centralized platform for managing work and performance.  
+
+  
+
+2. Role-Based Login  
+
+ Role-based login for Employees, Managers, and Admins.  
+
+ Users can access features based on their assigned role.  
+
+ Unauthorized access to role-specific pages will be restricted.  
+
+ Authentication will include registration, login, password management, JWT authentication, refresh tokens, and session management.  
+
+  
+
+3. User Roles & Permissions  
+
+Employee  
+
+ View assigned tasks  
+
+ Update task status  
+
+ Submit self-review  
+
+ View personal dashboard  
+
+Manager  
+
+Create projects  
+
+ Create tasks  
+
+ Assign tasks to employees  
+
+ Review employee performance  
+
+ View team dashboard  
+
+Admin  
+
+ Manage users  
+
+ Manage departments  
+
+ Manage projects  
+
+ View reports  
+
+ Access all system features  
+
+  
+
+4. Application Modules & Pages  
+
+Authentication Module  
+
+ Registration  
+
+ Login  
+
+ Forgot Password  
+
+ Change Password  
+
+ Session Management  
+
+ 
+
+User Management Module  
+
+ Create Users  
+
+ Update Users  
+
+ Search Users  
+
+ User Profiles  
+
+ 
+
+Department Management Module  
+
+ Create Department  
+
+ Assign Manager  
+
+ Assign Employees  
+
+ 
+
+Project Management Module  
+
+ Create Project  
+
+ Project Timeline  
+
+ Project Status  
+
+ Assign Team Members  
+
+ 
+
+Task Management Module  
+
+ Create Task  
+
+ Assign Task  
+
+ Update Task Status  
+
+ Task Comments  
+
+ Due Dates  
+
+ Priority Levels  
+
+ 
+
+Dashboard Module  
+
+ Admin Dashboard  
+
+ Manager Dashboard  
+
+ Employee Dashboard  
+
+ 
+
+Reports Module  
+
+ Task Completion Report  
+
+ Department Report  
+
+ Export Reports  
+
+  
+
+5. System Flow  
+
+Employee Flow  
+
+Login  
+
+↓  
+
+View Assigned Tasks  
+
+↓  
+
+Update Task Status  
+
+↓  
+
+Submit Self Review/Comments  
+
+↓  
+
+View Personal Dashboard  
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+Manager Flow  
+
+Login  
+
+↓  
+
+Create Project  
+
+↓  
+
+Create Task  
+
+↓  
+
+Assign Task  
+
+↓  
+
+Monitor Team Progress  
+
+↓  
+
+Review Employees  
+
+↓  
+
+View Team Dashboard  
+
+ 
+
+Admin Flow  
+
+Login  
+
+↓  
+
+Manage Users  
+
+↓  
+
+Manage Departments  
+
+↓  
+
+Manage Projects  
+
+↓  
+
+View Reports & Dashboards  
+
+ 
+
+  
+
+6. Dashboard Details  
+
+Admin Dashboard  
+
+ Total Employees  
+
+ Active Projects  
+
+ Pending Tasks  
+
+Manager Dashboard  
+
+ Team Progress  
+
+ Delayed Tasks  
+
+ Project Summary  
+
+Employee Dashboard  
+
+ My Tasks  
+
+ Pending Work  
+
+ Deadlines  
+
+  
+
+7. POC Timeline  
+
+Week 1 - Foundation & Authentication  
+
+ Finalize requirements and application flow and create BRD.  
+
+ Create project setup and common application structure.  
+
+ Implement role-based authentication.  
+
+ Develop registration, login, and password management features.  
+
+ Configure JWT-based security and session handling.  
+
+  
+
+Week 2 - Organization & Project Management  
+
+ Develop User Management module.  
+
+ Implement Department Management functionality.  
+
+ Develop the Project Management module.  
+
+ Implement project timelines, status management, and team assignments.  
+
+ 
+
+Week 3 - Task & Performance Management  
+
+ Develop the Task Management module.  
+
+ Implement task creation, task assignment, status updates, and comments.  
+
+ Develop Performance Management module.   
+
+Week 4 - Dashboards, Reports & Finalization  
+
+ Develop Admin, Manager, and Employee dashboards.   
+
+ Develop reports and export functionality.  
+
+ Perform end-to-end testing.  
+
+ Fix defects and improve user experience.  
+
+ Prepare the POC for final demonstration and delivery.  
+
+  
+
+9. Conclusion  
+
+The Employee Task & Performance Management System provides a centralized platform for managing employee tasks and projects. The role-based structure ensures that Employees, Managers, and Admins have access only to features relevant to their responsibilities while enabling efficient project and performance management across the organization.  
+
+ 

@@ -1,0 +1,43 @@
+<section class="feature-page">
+  <header class="feature-heading"><div><p class="eyebrow">DELIVERY</p><h1>Tasks</h1><p>Keep assignments, progress, and due dates in view.</p></div><span class="count-badge">{{ tasks().length }} tasks</span></header>
+  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
+  @if (canManage) {
+    <section class="feature-card create-card task-create">
+      <div class="card-title"><div><p class="eyebrow">ASSIGN WORK</p><h2>{{ editingTask() ? 'Update task' : 'Create a task' }}</h2></div>@if (editingTask()) { <button class="text-button" type="button" (click)="cancelEdit()">Cancel</button> }</div>
+      <form class="form-grid" [formGroup]="form" (ngSubmit)="createTask()">
+        <div class="field"><label for="task-title">Task title</label><input id="task-title" formControlName="title" />@if (form.controls.title.touched && form.controls.title.invalid) { <small>Enter a title between 2 and 150 characters.</small> }</div>
+        @if (editingTask(); as editing) { <div class="field"><label>Project</label><input [value]="projectName(editing.projectId)" disabled /></div> } @else { <div class="field"><label for="task-project">Project</label><select id="task-project" formControlName="projectId" (change)="projectChanged()"><option value="">Select project</option>@for (project of projects(); track project._id) { <option [value]="project._id">{{ project.name }}</option> }</select></div> }
+        <div class="field"><label for="task-assignee">Assign to</label><select id="task-assignee" formControlName="assigneeId"><option value="">Select employee</option>@for (member of taskAssignees(); track member.id) { <option [value]="member.id">{{ member.fullName }}</option> }</select></div>
+        <div class="field"><label for="task-due">Due date</label><input id="task-due" type="date" formControlName="dueDate" /></div>
+        <div class="field"><label for="task-priority">Priority</label><select id="task-priority" formControlName="priority">@for (priority of priorities; track priority) { <option [value]="priority">{{ priority }}</option> }</select></div>
+        <div class="field wide"><label for="task-description">Description</label><textarea id="task-description" rows="2" formControlName="description"></textarea></div>
+        <div class="form-actions"><button class="primary-button" type="submit" [disabled]="saving() || (!editingTask() && !projects().length) || !members().length">{{ saving() ? 'Saving…' : (editingTask() ? 'Save changes' : 'Create task') }}</button>@if (!editingTask() && !projects().length) { <small>Tasks can only be created in an active project you manage.</small> }</div>
+      </form>
+    </section>
+  }
+  <section class="feature-card list-card">
+    <div class="card-title"><div><p class="eyebrow">TASK BOARD</p><h2>{{ canManage ? 'Managed tasks' : 'My assigned tasks' }}</h2></div></div>
+    @if (loading()) { <div class="loading-state">Loading tasks…</div> }
+    @else if (tasks().length) {
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Task</th><th>Project</th><th>Assignee</th><th>Due</th><th>Priority</th><th>Status</th><th></th>@if (canManage) { <th></th> }</tr></thead><tbody>
+        @for (task of tasks(); track task._id) {
+          <tr><td class="primary-cell">{{ task.title }}<small class="cell-subtitle">{{ task.description || 'No description' }}</small></td><td>{{ projectName(task.projectId) }}</td><td>{{ assigneeName(task.assigneeId) }}</td><td>{{ task.dueDate | date:'mediumDate' }}</td><td><span class="priority-tag" [class]="task.priority.toLowerCase()">{{ task.priority }}</span></td><td><select class="inline-select" [value]="task.status" (change)="setStatus(task, $event)">@for (status of taskStatuses; track status) { <option [value]="status">{{ status }}</option> }</select></td><td><button class="text-button" type="button" (click)="openComments(task)">Comments</button></td>@if (canManage) { <td>@if (canEditTask(task)) { <button class="text-button" type="button" (click)="editTask(task)">Edit</button><button class="text-button danger-text" type="button" (click)="archive(task)">Archive</button> }</td> }</tr>
+        }
+      </tbody></table></div>
+    } @else { <div class="empty-state"><strong>No tasks found</strong><p>Assigned tasks will appear here when work is created.</p></div> }
+  </section>
+
+  @if (selectedTask(); as task) {
+    <div class="dialog-backdrop" (click)="closeComments()">
+      <section class="comment-dialog" role="dialog" aria-modal="true" aria-labelledby="comments-title" (click)="$event.stopPropagation()">
+        <header class="dialog-heading"><div><p class="eyebrow">TASK DISCUSSION</p><h2 id="comments-title">{{ task.title }}</h2></div><button class="icon-button" type="button" aria-label="Close comments" (click)="closeComments()">×</button></header>
+        <div class="comments-list">
+          @if (comments().length) { @for (comment of comments(); track comment._id) { <article class="comment-item"><p>{{ comment.body }}</p><small>{{ comment.createdAt | date:'medium' }}</small></article> } }
+          @else { <p class="empty-note">No comments yet. Start the discussion.</p> }
+        </div>
+        <form class="comment-form" [formGroup]="commentForm" (ngSubmit)="addComment()"><label for="new-comment">Add a comment</label><textarea id="new-comment" rows="3" formControlName="body" maxlength="2000"></textarea><button class="primary-button" type="submit">Post comment</button></form>
+      </section>
+    </div>
+  }
+</section>

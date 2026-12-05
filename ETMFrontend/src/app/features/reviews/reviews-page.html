@@ -1,0 +1,38 @@
+<section class="feature-page">
+  <header class="feature-heading"><div><p class="eyebrow">PEOPLE & GROWTH</p><h1>Performance reviews</h1><p>Capture progress, outcomes, and constructive feedback.</p></div><span class="count-badge">{{ reviews().length }} reviews</span></header>
+  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
+  <div class="feature-columns review-columns">
+    <section class="feature-card create-card">
+      <div class="card-title"><div><p class="eyebrow">{{ role === 'Employee' ? 'SELF REVIEW' : 'TEAM REVIEW' }}</p><h2>{{ editingReview() ? 'Update review' : (role === 'Employee' ? 'Reflect on your work' : 'Create a review') }}</h2></div>@if (editingReview()) { <button class="text-button" type="button" (click)="cancelEdit()">Cancel</button> }</div>
+      <form [formGroup]="form" (ngSubmit)="createReview()">
+        @if (role !== 'Employee' && !editingReview()) {
+          <div class="field"><label for="review-employee">Employee</label><select id="review-employee" formControlName="employeeId"><option value="">Select an employee</option>@for (member of members(); track member.id) { <option [value]="member.id">{{ member.fullName }}</option> }</select>@if (form.controls.employeeId.touched && !form.controls.employeeId.value) { <small>Select an employee.</small> }</div>
+        }
+        <div class="field"><label for="review-period">Review period</label><input id="review-period" formControlName="period" placeholder="e.g. Q4 2026" [readonly]="!!editingReview()" />@if (form.controls.period.touched && form.controls.period.invalid) { <small>Enter a review period.</small> }</div>
+        <div class="field"><label for="review-score">Score (1–5)</label><select id="review-score" formControlName="score"><option [ngValue]="1">1 — Needs improvement</option><option [ngValue]="2">2 — Developing</option><option [ngValue]="3">3 — Meeting expectations</option><option [ngValue]="4">4 — Strong performance</option><option [ngValue]="5">5 — Outstanding</option></select></div>
+        <div class="field"><label for="review-summary">Summary</label><textarea id="review-summary" rows="5" formControlName="summary" maxlength="4000" placeholder="Describe achievements, strengths, and areas to develop…"></textarea>@if (form.controls.summary.touched && form.controls.summary.invalid) { <small>Add a review summary.</small> }</div>
+        <button class="primary-button" type="submit" [disabled]="saving() || (!editingReview() && role !== 'Employee' && !members().length)">{{ saving() ? 'Saving…' : (editingReview() ? 'Save changes' : (role === 'Employee' ? 'Save self-review draft' : 'Create review')) }}</button>
+      </form>
+    </section>
+    <section class="feature-card list-card">
+      <div class="card-title"><div><p class="eyebrow">REVIEW HISTORY</p><h2>{{ role === 'Employee' ? 'Your reviews' : 'Team reviews' }}</h2></div></div>
+      @if (loading()) { <div class="loading-state">Loading reviews…</div> }
+      @else if (reviews().length) {
+        <div class="review-list">
+          @for (review of reviews(); track review._id) {
+            <article class="review-item">
+              <div class="review-top"><div><strong>{{ employeeName(review.employeeId) }}</strong><small>{{ review.period }} · {{ review.createdAt | date:'mediumDate' }}</small></div><span class="score-badge">{{ review.score }}<small>/5</small></span></div>
+              <p>{{ review.summary }}</p>
+              <div class="review-bottom"><span class="status-tag" [class.inactive]="review.status === 'Draft'">{{ review.status }}</span>
+                @if (canEditReview(review)) { <button class="text-button" type="button" (click)="editReview(review)">Edit</button> }
+                @if (role === 'Employee' && review.status === 'Draft' && review.employeeId === user()?.id) { <button class="text-button" type="button" (click)="submitSelfReview(review)">Submit review</button> }
+                @else if ((role === 'Manager' || role === 'Admin') && (review.reviewerId === user()?.id || role === 'Admin')) { <select class="inline-select" [value]="review.status" (change)="updateStatus(review, $event)">@for (status of reviewStatuses; track status) { <option [value]="status">{{ status }}</option> }</select> }
+              </div>
+            </article>
+          }
+        </div>
+      } @else { <div class="empty-state"><strong>No reviews yet</strong><p>Reviews you create or receive will appear here.</p></div> }
+    </section>
+  </div>
+</section>

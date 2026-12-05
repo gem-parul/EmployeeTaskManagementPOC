@@ -1,0 +1,42 @@
+<section class="feature-page">
+  <header class="feature-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Department management</h1><p>Organize teams and assign department managers.</p></div><span class="count-badge">{{ departments().length }} departments</span></header>
+  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
+  <div class="feature-columns">
+    <section class="feature-card create-card">
+      <div class="card-title"><div><p class="eyebrow">ORGANIZATION</p><h2>Create a department</h2></div></div>
+      <form [formGroup]="form" (ngSubmit)="createDepartment()">
+        <div class="field"><label for="department-name">Department name</label><input id="department-name" formControlName="name" />@if (form.controls.name.touched && form.controls.name.invalid) { <small>Enter a name between 2 and 100 characters.</small> }</div>
+        <div class="field"><label for="department-code">Department code</label><input id="department-code" formControlName="code" maxlength="20" placeholder="e.g. ENG" />@if (form.controls.code.touched && form.controls.code.invalid) { <small>Enter a code between 2 and 20 characters.</small> }</div>
+        <div class="field"><label for="department-description">Description</label><textarea id="department-description" rows="3" formControlName="description"></textarea></div>
+        <div class="field"><label for="department-manager">Manager (optional)</label><select id="department-manager" formControlName="managerId"><option value="">Unassigned</option>@for (manager of managers(); track manager._id) { <option [value]="manager._id">{{ manager.fullName }}</option> }</select></div>
+        <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create department' }}</button>
+      </form>
+    </section>
+    <section class="feature-card list-card">
+      <div class="card-title"><div><p class="eyebrow">DIRECTORY</p><h2>Departments</h2></div></div>
+      @if (loading()) { <div class="loading-state">Loading departments…</div> }
+      @else if (departments().length) {
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>Department</th><th>Code</th><th>Manager</th><th>Status</th><th></th></tr></thead><tbody>
+          @for (department of departments(); track department._id) {
+            <tr><td class="primary-cell">{{ department.name }}</td><td>{{ department.code }}</td><td><select class="inline-select" [value]="department.managerId ?? ''" (change)="assignManager(department, $event)"><option value="">Unassigned</option>@for (manager of managers(); track manager._id) { <option [value]="manager._id">{{ manager.fullName }}</option> }</select></td><td><span class="status-tag" [class.inactive]="department.status === 'Inactive'">{{ department.status }}</span></td><td><button class="text-button" type="button" (click)="editDepartment(department)">Edit</button><button class="text-button" type="button" (click)="toggleStatus(department)">{{ department.status === 'Active' ? 'Deactivate' : 'Activate' }}</button></td></tr>
+          }
+        </tbody></table></div>
+      } @else { <div class="empty-state"><strong>No departments found</strong><p>Create a department to start organizing teams.</p></div> }
+    </section>
+
+    @if (editingDepartment(); as department) {
+      <div class="dialog-backdrop" (click)="editingDepartment.set(null)">
+        <section class="comment-dialog user-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-department-title" (click)="$event.stopPropagation()">
+          <header class="dialog-heading"><div><p class="eyebrow">ORGANIZATION</p><h2 id="edit-department-title">Edit {{ department.name }}</h2></div><button class="icon-button" type="button" aria-label="Close editor" (click)="editingDepartment.set(null)">×</button></header>
+          <form [formGroup]="editForm" (ngSubmit)="saveDepartment()">
+            <div class="field"><label for="edit-department-name">Department name</label><input id="edit-department-name" formControlName="name" /></div>
+            <div class="field"><label for="edit-department-code">Department code</label><input id="edit-department-code" formControlName="code" /></div>
+            <div class="field"><label for="edit-department-description">Description</label><textarea id="edit-department-description" rows="3" formControlName="description"></textarea></div>
+            <div class="form-actions"><button class="primary-button" type="submit" [disabled]="saving()">Save changes</button><button class="secondary-button" type="button" (click)="editingDepartment.set(null)">Cancel</button></div>
+          </form>
+        </section>
+      </div>
+    }
+  </div>
+</section>

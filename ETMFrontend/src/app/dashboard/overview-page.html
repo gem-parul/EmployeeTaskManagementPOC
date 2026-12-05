@@ -1,0 +1,106 @@
+<section class="overview">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">{{ user()?.role }} DASHBOARD</p>
+      <h1>Good day, {{ user()?.fullName?.split(' ')?.[0] }}.</h1>
+      <p>Here’s what’s happening across your work today.</p>
+    </div>
+    <a class="quiet-link" routerLink="/tasks">View tasks <span aria-hidden="true">→</span></a>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-grid" aria-label="Loading dashboard">
+      @for (item of [1, 2, 3]; track item) { <div class="skeleton"></div> }
+    </div>
+  } @else if (errorMessage()) {
+    <div class="state-card error-state" role="alert">
+      <strong>We couldn’t load your dashboard.</strong>
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="button secondary" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @if (adminData(); as data) {
+      <div class="metrics">
+        <article class="metric-card"><span class="metric-icon blue">U</span><span class="metric-label">Active employees</span><strong>{{ data.totalEmployees }}</strong><small>Across all departments</small></article>
+        <article class="metric-card"><span class="metric-icon violet">P</span><span class="metric-label">Active projects</span><strong>{{ data.activeProjects }}</strong><small>Currently in progress</small></article>
+        <article class="metric-card"><span class="metric-icon amber">T</span><span class="metric-label">Open tasks</span><strong>{{ data.pendingTasks }}</strong><small>Not yet completed</small></article>
+      </div>
+      <article class="panel department-panel">
+        <div class="panel-heading"><div><p class="eyebrow">ORGANIZATION</p><h2>Department overview</h2></div><a routerLink="/departments">Manage departments →</a></div>
+        @if (data.departments.length) {
+          <div class="department-grid">
+            @for (department of data.departments; track department._id) {
+              <div class="department-tile"><span class="department-code">{{ department.code }}</span><div><strong>{{ department.name }}</strong><small>{{ department.employeeCount }} employees</small></div></div>
+            }
+          </div>
+        } @else { <p class="empty-note">No active departments yet.</p> }
+      </article>
+      <div class="quick-actions">
+        <a routerLink="/users">Manage users <span>→</span></a>
+        <a routerLink="/reports">Open reports <span>→</span></a>
+      </div>
+    }
+
+    @if (managerData(); as data) {
+      <div class="metrics">
+        <article class="metric-card"><span class="metric-icon blue">✓</span><span class="metric-label">Team progress</span><strong>{{ data.teamProgress.completionPercent }}%</strong><small>{{ data.teamProgress.completedTasks }} of {{ data.teamProgress.totalTasks }} tasks complete</small></article>
+        <article class="metric-card"><span class="metric-icon red">!</span><span class="metric-label">Delayed tasks</span><strong>{{ data.delayedTasks }}</strong><small>Past due and still open</small></article>
+        <article class="metric-card"><span class="metric-icon violet">P</span><span class="metric-label">Assigned projects</span><strong>{{ data.assignedProjects.length }}</strong><small>Active projects in {{ data.department.name }}</small></article>
+      </div>
+      <div class="panel-grid">
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">DELIVERY</p><h2>Team task progress</h2></div><a routerLink="/tasks">All tasks →</a></div>
+          <div class="progress-track"><span [style.width.%]="data.teamProgress.completionPercent"></span></div>
+          <div class="progress-caption"><span>{{ data.teamProgress.completionPercent }}% completed</span><span>{{ data.teamProgress.totalTasks }} total tasks</span></div>
+          <div class="status-list">
+            @for (status of data.teamProgress.tasksByStatus; track status._id) {
+              <div><span>{{ status._id }}</span><strong>{{ status.count }}</strong></div>
+            }
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">PORTFOLIO</p><h2>Project timeline</h2></div><a routerLink="/projects">All projects →</a></div>
+          @if (data.assignedProjects.length) {
+            <div class="compact-list">
+              @for (project of data.assignedProjects.slice(0, 5); track project._id) {
+                <div class="compact-row"><div><strong>{{ project.name }}</strong><small>{{ project.status }} · due {{ project.targetDate | date:'mediumDate' }}</small></div><span class="status-dot" [class]="project.status.toLowerCase().replace(' ', '-')"></span></div>
+              }
+            </div>
+          } @else { <p class="empty-note">No active projects assigned.</p> }
+        </article>
+      </div>
+      <article class="panel performance-panel">
+        <div class="panel-heading"><div><p class="eyebrow">PEOPLE</p><h2>Team performance</h2></div><a routerLink="/reviews">Review team →</a></div>
+        @if (data.teamPerformance.length) {
+          <div class="performance-grid">
+            @for (member of data.teamPerformance; track member.employeeId) {
+              <div class="member-row"><span class="member-avatar">{{ member.fullName.charAt(0).toUpperCase() }}</span><strong>{{ member.fullName }}</strong><span>{{ member.averageScore === null ? 'No reviews' : (member.averageScore | number:'1.1-1') + ' / 5' }}</span></div>
+            }
+          </div>
+        } @else { <p class="empty-note">No team members to show yet.</p> }
+      </article>
+    }
+
+    @if (employeeData(); as data) {
+      <div class="metrics">
+        <article class="metric-card"><span class="metric-icon blue">T</span><span class="metric-label">Pending tasks</span><strong>{{ data.pendingTasks }}</strong><small>Tasks needing your attention</small></article>
+        <article class="metric-card"><span class="metric-icon amber">D</span><span class="metric-label">Upcoming deadlines</span><strong>{{ data.upcomingDeadlines }}</strong><small>Due in the next 30 days</small></article>
+        <article class="metric-card"><span class="metric-icon green">★</span><span class="metric-label">Performance</span><strong>{{ data.performanceSummary.averageScore === null ? '—' : (data.performanceSummary.averageScore | number:'1.1-1') }}</strong><small>{{ data.performanceSummary.reviewCount }} completed reviews</small></article>
+      </div>
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">MY WORK</p><h2>Assigned tasks</h2></div><a routerLink="/tasks">View all tasks →</a></div>
+        @if (data.tasks.length) {
+          <div class="task-list">
+            @for (task of data.tasks; track task._id) {
+              <div class="task-row"><span class="task-status" [class]="task.status.toLowerCase().replace(' ', '-')"></span><div class="task-title"><strong>{{ task.title }}</strong><small>{{ task.priority }} priority · due {{ task.dueDate | date:'mediumDate' }}</small></div><span class="status-pill">{{ task.status }}</span></div>
+            }
+          </div>
+        } @else { <div class="empty-state"><span class="empty-symbol">✓</span><h3>You’re all caught up</h3><p>Newly assigned work will appear here.</p></div> }
+      </article>
+      <div class="quick-actions">
+        <a routerLink="/reviews">Submit self-review <span>→</span></a>
+        <a routerLink="/account">Update account security <span>→</span></a>
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,33 @@
+<section class="feature-page">
+  <header class="feature-heading"><div><p class="eyebrow">PORTFOLIO</p><h1>Projects</h1><p>Track delivery, timelines, and project teams.</p></div><span class="count-badge">{{ projects().length }} projects</span></header>
+  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
+  @if (canManage) {
+    <section class="feature-card create-card project-create">
+      <div class="card-title"><div><p class="eyebrow">PROJECT SETUP</p><h2>{{ editingProject() ? 'Update project' : 'Create a project' }}</h2></div>@if (editingProject()) { <button class="text-button" type="button" (click)="cancelEdit()">Cancel</button> }</div>
+      <form class="form-grid" [formGroup]="form" (ngSubmit)="createProject()">
+        <div class="field"><label for="project-name">Project name</label><input id="project-name" formControlName="name" />@if (form.controls.name.touched && form.controls.name.invalid) { <small>Enter a project name.</small> }</div>
+        @if (isAdmin) {
+          <div class="field"><label for="project-department">Department</label><select id="project-department" formControlName="departmentId" (change)="departmentChanged()"><option value="">Select department</option>@for (department of departments(); track department._id) { <option [value]="department._id">{{ department.name }}</option> }</select></div>
+        } @else { <div class="field"><label>Department</label><input [value]="departmentName(managerDepartmentId())" disabled /></div> }
+        <div class="field"><label for="project-start">Start date</label><input id="project-start" type="date" formControlName="startDate" /></div>
+        <div class="field"><label for="project-target">Target date</label><input id="project-target" type="date" formControlName="targetDate" /></div>
+        <div class="field"><label for="project-status">Status</label><select id="project-status" formControlName="status"><option>Planning</option><option>Active</option><option>On Hold</option><option>Completed</option><option>Cancelled</option></select></div>
+        <div class="field wide"><label for="project-description">Description</label><textarea id="project-description" rows="2" formControlName="description"></textarea></div>
+        <div class="field wide"><label for="project-members">Team members</label><select id="project-members" multiple formControlName="memberIds" size="4">@for (member of availableMembers(); track member.id) { <option [value]="member.id">{{ member.fullName }}</option> }</select><small>Hold Ctrl (Windows) or Command (Mac) to select multiple team members.</small></div>
+        <div class="form-actions"><button class="primary-button" type="submit" [disabled]="saving() || (!isAdmin && !managerDepartmentId())">{{ saving() ? 'Saving…' : (editingProject() ? 'Save changes' : 'Create project') }}</button></div>
+      </form>
+    </section>
+  }
+  <section class="feature-card list-card">
+    <div class="card-title"><div><p class="eyebrow">PROJECT PORTFOLIO</p><h2>Project list</h2></div></div>
+    @if (loading()) { <div class="loading-state">Loading projects…</div> }
+    @else if (projects().length) {
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Project</th><th>Department</th><th>Timeline</th><th>Team</th><th>Status</th>@if (canManage) { <th></th> }</tr></thead><tbody>
+        @for (project of projects(); track project._id) {
+          <tr><td class="primary-cell">{{ project.name }}<small class="cell-subtitle">{{ project.description || 'No description' }}</small></td><td>{{ departmentName(project.departmentId) }}</td><td>{{ project.startDate | date:'mediumDate' }} – {{ project.targetDate | date:'mediumDate' }}</td><td class="team-cell">{{ memberNames(project.memberIds) }}</td><td>@if (canEditProject(project)) { <select class="inline-select" [value]="project.status" (change)="setStatus(project, $event)"><option>Planning</option><option>Active</option><option>On Hold</option><option>Completed</option><option>Cancelled</option></select> } @else { <span class="status-tag">{{ project.status }}</span> }</td>@if (canManage) { <td>@if (canEditProject(project)) { <button class="text-button" type="button" (click)="editProject(project)">Edit</button><button class="text-button danger-text" type="button" (click)="archive(project)">Archive</button> }</td> }</tr>
+        }
+      </tbody></table></div>
+    } @else { <div class="empty-state"><strong>No projects yet</strong><p>Projects available to your role will appear here.</p></div> }
+  </section>
+</section>

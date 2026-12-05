@@ -1,0 +1,36 @@
+<section class="account-page">
+  <header class="page-heading">
+    <p class="eyebrow">PROFILE & SECURITY</p>
+    <h1>Account settings</h1>
+    <p>Manage your profile details and keep your sign-in secure.</p>
+  </header>
+  <section class="content-grid">
+    <article class="card profile-card">
+      <div class="card-heading"><div><p class="eyebrow">ACCOUNT</p><h2>Your profile</h2></div><span class="role-pill">{{ user()?.role }}</span></div>
+      <dl>
+        <div><dt>Full name</dt><dd>{{ user()?.fullName }}</dd></div>
+        <div><dt>Email address</dt><dd>{{ user()?.email }}</dd></div>
+        <div><dt>Department</dt><dd>{{ user()?.departmentId ?? 'Not assigned' }}</dd></div>
+      </dl>
+    </article>
+
+    <article class="card password-card">
+      <p class="eyebrow">SECURITY</p>
+      <h2>Change password</h2>
+      <p class="description">Choose a strong password. You’ll be asked to sign in again after it changes.</p>
+      @if (successMessage()) { <div class="notice success" role="status">{{ successMessage() }}</div> }
+      @if (errorMessage()) { <div class="notice error" role="alert">{{ errorMessage() }}</div> }
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+        <label for="current-password">Current password</label>
+        <app-password-input inputId="current-password" [control]="passwordForm.controls.currentPassword" autocomplete="current-password" />
+        @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.invalid) { <small>Enter your current password.</small> }
+        <label for="new-password">New password</label>
+        <app-password-input inputId="new-password" [control]="passwordForm.controls.newPassword" autocomplete="new-password" />
+        @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid) { <small>Use 12+ characters with uppercase, lowercase, a number, and a symbol.</small> }
+        <label for="confirm-password">Confirm new password</label>
+        <app-password-input inputId="confirm-password" [control]="passwordForm.controls.confirmPassword" autocomplete="new-password" />
+        <button type="submit" [disabled]="busy()">Update password</button>
+      </form>
+    </article>
+  </section>
+</section>
