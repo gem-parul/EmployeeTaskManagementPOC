@@ -33,6 +33,8 @@ NestJS 11 runs on the Express adapter and uses Mongoose with MongoDB Atlas. The 
 
 The API listens on port 3000 by default. Routes are prefixed with `/api/v1`. `FRONTEND_ORIGIN` must be the Angular origin without a trailing slash. Configure `COOKIE_SECURE=true` under HTTPS. Set SMTP values to enable password reset email; without SMTP, the reset-request endpoint returns a service-unavailable error rather than pretending an email was sent. No manual collection creation is needed: Mongoose creates collections on first write, and the seed script creates declared indexes.
 
+For local POC development only, set `ALLOW_INSECURE_PASSWORD_RESET=true`. The forgot-password page will accept an account email and a new password, update the bcrypt password hash in MongoDB, increment `authVersion`, and revoke existing sessions. This direct mode is deliberately rejected in production and must be replaced with verified email reset or another approved identity-verification flow.
+
 ## Authentication routes
 
 | Method | Route | Access |

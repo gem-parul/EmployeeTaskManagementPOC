@@ -53,9 +53,12 @@ export class AuthService {
       .pipe(map(({ data }) => data.user), tap((user) => this.currentUser.set(user)));
   }
 
-  requestPasswordReset(email: string): Observable<string> {
+  requestPasswordReset(email: string, newPassword?: string): Observable<string> {
     return this.http
-      .post<ApiResponse<{ message: string }>>(`${this.baseUrl}/forgot-password`, { email })
+      .post<ApiResponse<{ message: string }>>(`${this.baseUrl}/forgot-password`, {
+        email,
+        ...(newPassword ? { newPassword } : {}),
+      })
       .pipe(map(({ data }) => data.message));
   }
 

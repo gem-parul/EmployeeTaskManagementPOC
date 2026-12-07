@@ -50,14 +50,19 @@
         @case ('forgot') {
           <p class="eyebrow">ACCOUNT RECOVERY</p>
           <h2>Reset your password</h2>
-          <p class="form-intro">We’ll send a one-time reset link to your account email.</p>
+          <p class="form-intro">Set a new password for your account.</p>
           @if (successMessage()) { <div class="notice success" role="status">{{ successMessage() }}</div> }
           @if (errorMessage()) { <div class="notice error" role="alert">{{ errorMessage() }}</div> }
           <form [formGroup]="forgotForm" (ngSubmit)="submitForgotPassword()">
             <label for="forgot-email">Work email</label>
             <input id="forgot-email" type="email" formControlName="email" autocomplete="email" placeholder="you@company.com" />
             @if (forgotForm.controls.email.touched && forgotForm.controls.email.invalid) { <small>Enter a valid email address.</small> }
-            <button type="submit" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Send reset link' }}</button>
+            <label for="forgot-new-password">New password</label>
+            <app-password-input inputId="forgot-new-password" [control]="forgotForm.controls.newPassword" autocomplete="new-password" placeholder="Enter a new password" />
+            @if (forgotForm.controls.newPassword.touched && forgotForm.controls.newPassword.invalid) { <small>Password does not meet the requirements.</small> }
+            <label for="forgot-confirm-password">Confirm new password</label>
+            <app-password-input inputId="forgot-confirm-password" [control]="forgotForm.controls.confirmPassword" autocomplete="new-password" placeholder="Re-enter the new password" />
+            <button type="submit" [disabled]="busy()">{{ busy() ? 'Updating…' : 'Update password' }}</button>
           </form>
           <p class="switch-link"><a routerLink="/login">Back to sign in</a></p>
         }

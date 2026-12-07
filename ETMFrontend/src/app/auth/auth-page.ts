@@ -43,6 +43,8 @@ export class AuthPage implements OnInit {
   });
   readonly forgotForm = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    newPassword: ['', passwordValidators],
+    confirmPassword: ['', [Validators.required]],
   });
   readonly resetForm = this.formBuilder.nonNullable.group({
     password: ['', passwordValidators],
@@ -99,13 +101,20 @@ export class AuthPage implements OnInit {
   }
 
   submitForgotPassword(): void {
-    if (this.forgotForm.invalid) {
+    if (
+      this.forgotForm.invalid ||
+      this.forgotForm.controls.newPassword.value !== this.forgotForm.controls.confirmPassword.value
+    ) {
       this.forgotForm.markAllAsTouched();
+      if (this.forgotForm.controls.newPassword.value !== this.forgotForm.controls.confirmPassword.value) {
+        this.errorMessage.set('The passwords do not match.');
+      }
       return;
     }
+    const form = this.forgotForm.getRawValue();
     this.runRequest(
-      this.auth.requestPasswordReset(this.forgotForm.getRawValue().email),
-      (message) => this.successMessage.set(message),
+      this.auth.requestPasswordReset(form.email, form.newPassword),
+      () => this.router.navigate(['/login'], { queryParams: { passwordReset: '1' } }),
     );
   }
 

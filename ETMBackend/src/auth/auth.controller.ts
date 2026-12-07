@@ -98,7 +98,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   async forgotPassword(@Body() input: ForgotPasswordDto) {
-    return { success: true, data: await this.auth.requestPasswordReset(input.email) };
+    return { success: true, data: await this.auth.requestPasswordReset(input.email, input.newPassword) };
   }
 
   @Post('reset-password')

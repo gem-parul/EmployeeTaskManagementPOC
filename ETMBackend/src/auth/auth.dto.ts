@@ -2,6 +2,7 @@ import {
   IsEmail,
   IsString,
   Matches,
+  IsOptional,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -55,6 +56,15 @@ export class ForgotPasswordDto {
   @IsEmail()
   @MaxLength(254)
   email!: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(12)
+  @MaxLength(72)
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/, {
+    message: 'Password must include uppercase, lowercase, number, and symbol characters',
+  })
+  newPassword?: string;
 }
 
 export class ResetPasswordDto {

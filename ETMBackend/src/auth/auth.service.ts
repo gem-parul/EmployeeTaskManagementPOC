@@ -111,10 +111,30 @@ export class AuthService {
     return { message: 'Password updated. Please sign in again.' };
   }
 
-  async requestPasswordReset(emailInput: string): Promise<{ message: string }> {
-    const mailer = this.createMailer();
+  async requestPasswordReset(emailInput: string, newPassword?: string): Promise<{ message: string }> {
     const email = emailInput.trim().toLowerCase();
     const user = await this.repository.findActiveUserByEmail(email);
+
+    if (newPassword) {
+      if (
+        this.config.get<string>('ALLOW_INSECURE_PASSWORD_RESET', 'false') !== 'true' ||
+        this.config.get<string>('NODE_ENV', 'development') === 'production'
+      ) {
+        throw new ServiceUnavailableException('Direct password reset is disabled');
+      }
+      this.assertBcryptPasswordSize(newPassword);
+      if (user) {
+        await this.repository.changePassword(user, await hash(newPassword, 12));
+        await Promise.all([
+          this.repository.revokeUserSessions(user._id),
+          this.repository.deleteResetTokens(user._id),
+        ]);
+        this.logger.log(JSON.stringify({ event: 'auth.password-reset.direct-succeeded', userId: user.id }));
+      }
+      return { message: 'If an active account matches that email, the password has been updated.' };
+    }
+
+    const mailer = this.createMailer();
     if (user) {
       const rawToken = randomBytes(32).toString('hex');
       const tokenHash = this.hashToken(rawToken);

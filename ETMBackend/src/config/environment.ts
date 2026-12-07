@@ -88,6 +88,10 @@ class EnvironmentVariables {
   PASSWORD_RESET_URL?: string;
 
   @IsOptional()
+  @IsBooleanString()
+  ALLOW_INSECURE_PASSWORD_RESET = 'false';
+
+  @IsOptional()
   @IsEmail()
   SEED_ADMIN_EMAIL?: string;
 
@@ -145,6 +149,12 @@ export function validateEnvironment(values: Record<string, unknown>): Environmen
     (!validated.SMTP_HOST || !validated.SMTP_FROM || !validated.PASSWORD_RESET_URL)
   ) {
     throw new Error('SMTP_HOST, SMTP_FROM, and PASSWORD_RESET_URL are required in production');
+  }
+  if (
+    validated.NODE_ENV === 'production' &&
+    validated.ALLOW_INSECURE_PASSWORD_RESET === 'true'
+  ) {
+    throw new Error('ALLOW_INSECURE_PASSWORD_RESET must be false in production');
   }
   if (
     validated.NODE_ENV === 'production' &&
