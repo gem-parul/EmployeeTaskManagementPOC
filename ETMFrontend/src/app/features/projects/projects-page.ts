@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { WorkApiService } from '../../core/work-api.service';
+import { ToastService } from '../../core/toast.service';
 import {
   DepartmentRecord,
   ProjectRecord,
@@ -16,6 +17,15 @@ interface MemberChoice {
   departmentId: string | null;
 }
 
+const projectTimelineValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const start = control.get('startDate')?.value;
+  const target = control.get('targetDate')?.value;
+  if (!start || !target) return null;
+  return new Date(target).getTime() > new Date(start).getTime()
+    ? null
+    : { invalidTimeline: true };
+};
+
 @Component({
   selector: 'app-projects-page',
   imports: [DatePipe, ReactiveFormsModule],
@@ -25,6 +35,7 @@ export class ProjectsPage {
   private readonly api = inject(WorkApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly toasts = inject(ToastService);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly projects = signal<ProjectRecord[]>([]);
@@ -34,6 +45,7 @@ export class ProjectsPage {
   readonly managerDepartmentId = signal('');
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
+  readonly search = signal('');
   readonly isAdmin = this.auth.currentUser()?.role === 'Admin';
   readonly canManage = this.isAdmin || this.auth.currentUser()?.role === 'Manager';
   readonly form = this.fb.nonNullable.group({
@@ -44,16 +56,20 @@ export class ProjectsPage {
     targetDate: ['', Validators.required],
     memberIds: this.fb.nonNullable.control<string[]>([]),
     status: ['Planning', Validators.required],
-  });
+  }, { validators: projectTimelineValidator });
 
   constructor() {
     this.load();
   }
 
+  setSearch(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
+  }
+
   load(): void {
     this.loading.set(true);
     this.errorMessage.set('');
-    this.api.projects({ limit: 100 }).subscribe({
+    this.api.projects({ limit: 100, search: this.search() }).subscribe({
       next: (result) => {
         this.projects.set(result.items);
         this.loading.set(false);
@@ -66,7 +82,9 @@ export class ProjectsPage {
         error: (error: unknown) => this.fail(error),
       });
       this.api.users({ limit: 100, status: 'Active' }).subscribe({
-        next: (result) => this.members.set(result.items.filter((user) => user.role === 'Employee').map(this.toMemberChoice)),
+        next: (result) => this.members.set(result.items
+          .filter((user) => user.roles?.includes('Employee') ?? user.role === 'Employee')
+          .map(this.toMemberChoice)),
         error: (error: unknown) => this.fail(error),
       });
     } else if (this.auth.currentUser()?.role === 'Manager') {
@@ -101,6 +119,7 @@ export class ProjectsPage {
     const input = {
       name: value.name.trim(),
       description: value.description.trim(),
+      departmentId,
       startDate: new Date(`${value.startDate}T00:00:00.000Z`).toISOString(),
       targetDate: new Date(`${value.targetDate}T00:00:00.000Z`).toISOString(),
       memberIds: value.memberIds,
@@ -112,7 +131,7 @@ export class ProjectsPage {
       : this.api.create<ProjectRecord>('/projects', { ...input, departmentId });
     request.subscribe({
       next: () => {
-        this.successMessage.set(this.editingProject() ? 'Project updated.' : 'Project created.');
+        this.toasts.success(this.editingProject() ? 'Project updated.' : 'Project created.');
         this.editingProject.set(null);
         this.form.reset({
           name: '',
@@ -162,11 +181,29 @@ export class ProjectsPage {
     this.form.controls.memberIds.setValue(selected);
   }
 
+  toggleMember(memberId: string): void {
+    const selected = this.form.controls.memberIds.value;
+    this.form.controls.memberIds.setValue(
+      selected.includes(memberId)
+        ? selected.filter((id) => id !== memberId)
+        : [...selected, memberId],
+    );
+    this.form.controls.memberIds.markAsDirty();
+  }
+
+  timelineProgress(project: ProjectRecord): number {
+    const start = new Date(project.startDate).getTime();
+    const end = new Date(project.targetDate).getTime();
+    const now = Date.now();
+    if (end <= start) return 0;
+    return Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)));
+  }
+
   setStatus(project: ProjectRecord, event: Event): void {
     const status = (event.target as HTMLSelectElement).value;
     this.api.update<ProjectRecord>(`/projects/${encodeURIComponent(project._id)}`, { status }).subscribe({
       next: () => {
-        this.successMessage.set(`Project status changed to ${status}.`);
+        this.toasts.success(`Project status changed to ${status}.`);
         this.load();
       },
       error: (error: unknown) => this.fail(error),
@@ -181,7 +218,7 @@ export class ProjectsPage {
     if (!window.confirm(`Archive “${project.name}”?`)) return;
     this.api.archive(`/projects/${encodeURIComponent(project._id)}`).subscribe({
       next: () => {
-        this.successMessage.set('Project archived.');
+        this.toasts.success('Project archived.');
         this.load();
       },
       error: (error: unknown) => this.fail(error),
@@ -213,9 +250,9 @@ export class ProjectsPage {
   private fail(error: unknown, isSaving = false): void {
     if (error instanceof HttpErrorResponse) {
       const message = error.error?.message;
-      this.errorMessage.set(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The project request failed.');
+      this.toasts.error(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The project request failed.');
     } else {
-      this.errorMessage.set('The project request failed.');
+      this.toasts.error('The project request failed.');
     }
     this.loading.set(false);
     if (isSaving) this.saving.set(false);

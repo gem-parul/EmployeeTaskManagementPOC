@@ -35,7 +35,7 @@ export class WorkspaceShell {
   readonly logoutBusy = signal(false);
   readonly switchableRoles = computed<UserRole[]>(() => {
     const current = this.user();
-    return current?.roles?.length ? current.roles : (current?.role ? [current.role] : []);
+    return current?.roles?.length ? current.roles : current?.role ? [current.role] : [];
   });
   readonly links = computed(() => {
     const role = this.user()?.role;
@@ -54,7 +54,9 @@ export class WorkspaceShell {
         this.switchingRole.set(false);
         const goToDashboard = () => void this.router.navigateByUrl('/dashboard');
         if (this.router.url === '/dashboard') {
-          void this.router.navigateByUrl('/account', { skipLocationChange: true }).then(goToDashboard);
+          void this.router
+            .navigateByUrl('/account', { skipLocationChange: true })
+            .then(goToDashboard);
         } else {
           goToDashboard();
         }

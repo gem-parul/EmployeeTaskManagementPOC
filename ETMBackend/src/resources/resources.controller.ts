@@ -38,6 +38,13 @@ import { ResourcesService } from './resources.service';
 export class ResourcesController {
   constructor(private readonly resources: ResourcesService) {}
 
+  @Get('departments/:id')
+  async getDepartment(
+    @Param('id', MongoIdPipe) id: string,
+  ) {
+    return { success: true, data: await this.resources.getDepartment(id) };
+  }
+
   @Get('users')
   @Roles(UserRole.ADMIN)
   async listUsers(@Query() query: PaginationDto) {

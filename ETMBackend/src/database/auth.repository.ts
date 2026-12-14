@@ -1,23 +1,30 @@
-import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Injectable } from "@nestjs/common";
+import { InjectModel } from "@nestjs/mongoose";
+import { Model, Types } from "mongoose";
 import {
   AuthSession,
   PasswordReset,
   RecordStatus,
   User,
   UserDocument,
-} from './schemas';
+} from "./schemas";
 
 @Injectable()
 export class AuthRepository {
   constructor(
     @InjectModel(User.name) private readonly users: Model<User>,
-    @InjectModel(AuthSession.name) private readonly sessions: Model<AuthSession>,
-    @InjectModel(PasswordReset.name) private readonly passwordResets: Model<PasswordReset>,
+    @InjectModel(AuthSession.name)
+    private readonly sessions: Model<AuthSession>,
+    @InjectModel(PasswordReset.name)
+    private readonly passwordResets: Model<PasswordReset>,
   ) {}
 
-  createUser(input: Pick<User, 'fullName' | 'email' | 'passwordHash' | 'role' | 'roles' | 'status'>) {
+  createUser(
+    input: Pick<
+      User,
+      "fullName" | "email" | "passwordHash" | "role" | "roles" | "status"
+    >,
+  ) {
     return this.users.create(input);
   }
 
@@ -27,7 +34,7 @@ export class AuthRepository {
       status: RecordStatus.ACTIVE,
       deletedAt: null,
     });
-    if (includePassword) query.select('+passwordHash');
+    if (includePassword) query.select("+passwordHash");
     return query.exec();
   }
 
@@ -37,7 +44,7 @@ export class AuthRepository {
       status: RecordStatus.ACTIVE,
       deletedAt: null,
     });
-    if (includePassword) query.select('+passwordHash');
+    if (includePassword) query.select("+passwordHash");
     return query.exec();
   }
 
@@ -48,7 +55,7 @@ export class AuthRepository {
   consumeSession(tokenHash: string, now: Date) {
     return this.sessions
       .findOneAndDelete({ tokenHash, expiresAt: { $gt: now } })
-      .select('+tokenHash')
+      .select("+tokenHash")
       .exec();
   }
 
@@ -64,7 +71,11 @@ export class AuthRepository {
     return this.passwordResets.deleteMany({ userId }).exec();
   }
 
-  createPasswordReset(userId: Types.ObjectId, tokenHash: string, expiresAt: Date) {
+  createPasswordReset(
+    userId: Types.ObjectId,
+    tokenHash: string,
+    expiresAt: Date,
+  ) {
     return this.passwordResets.create({ userId, tokenHash, expiresAt });
   }
 
@@ -75,11 +86,14 @@ export class AuthRepository {
   consumePasswordReset(tokenHash: string, now: Date) {
     return this.passwordResets
       .findOneAndDelete({ tokenHash, expiresAt: { $gt: now } })
-      .select('+tokenHash')
+      .select("+tokenHash")
       .exec();
   }
 
-  async changePassword(user: UserDocument, passwordHash: string): Promise<void> {
+  async changePassword(
+    user: UserDocument,
+    passwordHash: string,
+  ): Promise<void> {
     user.passwordHash = passwordHash;
     user.authVersion += 1;
     await user.save();

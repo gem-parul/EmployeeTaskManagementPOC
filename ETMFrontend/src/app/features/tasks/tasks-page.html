@@ -1,7 +1,5 @@
 <section class="feature-page">
   <header class="feature-heading"><div><p class="eyebrow">DELIVERY</p><h1>Tasks</h1><p>Keep assignments, progress, and due dates in view.</p></div><span class="count-badge">{{ tasks().length }} tasks</span></header>
-  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
-  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
   @if (canManage) {
     <section class="feature-card create-card task-create">
       <div class="card-title"><div><p class="eyebrow">ASSIGN WORK</p><h2>{{ editingTask() ? 'Update task' : 'Create a task' }}</h2></div>@if (editingTask()) { <button class="text-button" type="button" (click)="cancelEdit()">Cancel</button> }</div>

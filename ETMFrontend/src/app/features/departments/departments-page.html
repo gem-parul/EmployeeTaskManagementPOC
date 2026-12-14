@@ -1,25 +1,51 @@
 <section class="feature-page">
-  <header class="feature-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Department management</h1><p>Organize teams and assign department managers.</p></div><span class="count-badge">{{ departments().length }} departments</span></header>
-  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
-  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
+  <header class="feature-heading"><div><p class="eyebrow">CLIENT ORGANIZATION</p><h1>Clients & delivery councils</h1><p>Manage client delivery councils, managers, and project teams.</p></div><span class="count-badge">{{ departments().length }} clients</span></header>
   <div class="feature-columns">
     <section class="feature-card create-card">
-      <div class="card-title"><div><p class="eyebrow">ORGANIZATION</p><h2>Create a department</h2></div></div>
+      <div class="card-title"><div><p class="eyebrow">CLIENT SETUP</p><h2>Create a client council</h2></div></div>
       <form [formGroup]="form" (ngSubmit)="createDepartment()">
-        <div class="field"><label for="department-name">Department name</label><input id="department-name" formControlName="name" />@if (form.controls.name.touched && form.controls.name.invalid) { <small>Enter a name between 2 and 100 characters.</small> }</div>
-        <div class="field"><label for="department-code">Department code</label><input id="department-code" formControlName="code" maxlength="20" placeholder="e.g. ENG" />@if (form.controls.code.touched && form.controls.code.invalid) { <small>Enter a code between 2 and 20 characters.</small> }</div>
+        <div class="field"><label for="department-name">Client name</label><input id="department-name" formControlName="name" />@if (form.controls.name.touched && form.controls.name.invalid) { <small>Enter a name between 2 and 100 characters.</small> }</div>
+        <div class="field"><label for="department-code">Council code</label><input id="department-code" formControlName="code" maxlength="20" placeholder="e.g. NSF" />@if (form.controls.code.touched && form.controls.code.invalid) { <small>Enter a code between 2 and 20 characters.</small> }</div>
         <div class="field"><label for="department-description">Description</label><textarea id="department-description" rows="3" formControlName="description"></textarea></div>
-        <div class="field"><label for="department-manager">Manager (optional)</label><select id="department-manager" formControlName="managerId"><option value="">Unassigned</option>@for (manager of managers(); track manager._id) { <option [value]="manager._id">{{ manager.fullName }}</option> }</select></div>
-        <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create department' }}</button>
+        <fieldset class="member-picker field"><legend>Managers (optional)</legend>
+          @for (manager of managers(); track manager._id) {
+            <label><input type="checkbox" [checked]="form.controls.managerIds.value.includes(manager._id)" (change)="toggleManagerSelection(manager._id)" /><span>{{ manager.fullName }}</span></label>
+          } @empty { <p class="field-hint">No managers available.</p> }
+        </fieldset>
+        <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create client council' }}</button>
       </form>
     </section>
     <section class="feature-card list-card">
       <div class="card-title"><div><p class="eyebrow">DIRECTORY</p><h2>Departments</h2></div></div>
+      <div class="table-toolbar">
+        <label class="search-field"><span class="sr-only">Search departments</span><input [value]="search()" (input)="setSearch($event)" (keyup.enter)="load()" placeholder="Search department or code" /></label>
+        <button class="secondary-button" type="button" (click)="load()">Search</button>
+      </div>
       @if (loading()) { <div class="loading-state">Loading departments…</div> }
       @else if (departments().length) {
-        <div class="table-scroll"><table class="data-table"><thead><tr><th>Department</th><th>Code</th><th>Manager</th><th>Status</th><th></th></tr></thead><tbody>
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>Department</th><th>Code</th><th>Manager</th><th>Employees</th><th>Status</th><th>Actions</th></tr></thead><tbody>
           @for (department of departments(); track department._id) {
-            <tr><td class="primary-cell">{{ department.name }}</td><td>{{ department.code }}</td><td><select class="inline-select" [value]="department.managerId ?? ''" (change)="assignManager(department, $event)"><option value="">Unassigned</option>@for (manager of managers(); track manager._id) { <option [value]="manager._id">{{ manager.fullName }}</option> }</select></td><td><span class="status-tag" [class.inactive]="department.status === 'Inactive'">{{ department.status }}</span></td><td><button class="text-button" type="button" (click)="editDepartment(department)">Edit</button><button class="text-button" type="button" (click)="toggleStatus(department)">{{ department.status === 'Active' ? 'Deactivate' : 'Activate' }}</button></td></tr>
+            <tr>
+              <td class="primary-cell">{{ department.name }}</td>
+              <td>{{ department.code }}</td>
+              <td>
+                <strong class="assigned-name">{{ managerName(department) }}</strong>
+              </td>
+              <td>
+                <strong class="assigned-name">{{ employeeCount(department._id) }} employees</strong>
+                <span class="cell-subtitle">{{ employeePreview(department) }}</span>
+              </td>
+              <td><span class="status-tag" [class.inactive]="department.status === 'Inactive'">{{ department.status }}</span></td>
+              <td>
+                <div class="action-group">
+                  <button class="icon-action" type="button" title="View assignments" aria-label="View assignments" (click)="openView(department)"><svg lucideEye aria-hidden="true"></svg></button>
+                  <button class="icon-action" type="button" title="Assign manager" aria-label="Assign manager" (click)="openAssignment(department, 'manager')"><svg lucideUserPlus aria-hidden="true"></svg></button>
+                  <button class="icon-action" type="button" title="Assign employees" aria-label="Assign employees" (click)="openAssignment(department, 'employees')"><svg lucideUsers aria-hidden="true"></svg></button>
+                  <button class="icon-action" type="button" title="Edit department" aria-label="Edit department" (click)="editDepartment(department)"><svg lucidePencil aria-hidden="true"></svg></button>
+                  <button class="icon-action" type="button" [title]="department.status === 'Active' ? 'Deactivate department' : 'Activate department'" [attr.aria-label]="department.status === 'Active' ? 'Deactivate department' : 'Activate department'" (click)="toggleStatus(department)"><svg lucideBan aria-hidden="true"></svg></button>
+                </div>
+              </td>
+            </tr>
           }
         </tbody></table></div>
       } @else { <div class="empty-state"><strong>No departments found</strong><p>Create a department to start organizing teams.</p></div> }
@@ -35,6 +61,60 @@
             <div class="field"><label for="edit-department-description">Description</label><textarea id="edit-department-description" rows="3" formControlName="description"></textarea></div>
             <div class="form-actions"><button class="primary-button" type="submit" [disabled]="saving()">Save changes</button><button class="secondary-button" type="button" (click)="editingDepartment.set(null)">Cancel</button></div>
           </form>
+        </section>
+      </div>
+    }
+
+    @if (viewDepartment(); as department) {
+      <div class="dialog-backdrop" (click)="viewDepartment.set(null)">
+        <section class="comment-dialog assignment-dialog" role="dialog" aria-modal="true" aria-labelledby="view-department-title" (click)="$event.stopPropagation()">
+          <header class="dialog-heading">
+            <div><p class="eyebrow">DEPARTMENT DETAILS</p><h2 id="view-department-title">{{ department.name }}</h2></div>
+            <button class="icon-button" type="button" aria-label="Close" (click)="viewDepartment.set(null)"><svg lucideX aria-hidden="true"></svg></button>
+          </header>
+          <div class="assignment-content">
+            <div class="assignment-summary"><span>Department manager</span><strong>{{ managerName(department) }}</strong></div>
+            <div class="assignment-summary"><span>Employees</span><strong>{{ employeeCount(department._id) }}</strong></div>
+            <div class="assigned-list">
+              @for (employee of assignedEmployees(department); track employee._id) {
+                <div><span class="mini-avatar">{{ employee.fullName.charAt(0).toUpperCase() }}</span><div><strong>{{ employee.fullName }}</strong><small>{{ employee.email }}</small></div></div>
+              } @empty { <p class="empty-inline">No employees assigned.</p> }
+            </div>
+          </div>
+        </section>
+      </div>
+    }
+
+    @if (assignmentDepartment(); as department) {
+      <div class="dialog-backdrop" (click)="closeAssignment()">
+        <section class="comment-dialog assignment-dialog" role="dialog" aria-modal="true" aria-labelledby="assignment-title" (click)="$event.stopPropagation()">
+          <header class="dialog-heading">
+            <div>
+              <p class="eyebrow">{{ assignmentMode() === 'manager' ? 'MANAGER ASSIGNMENT' : 'EMPLOYEE ASSIGNMENT' }}</p>
+              <h2 id="assignment-title">{{ department.name }}</h2>
+            </div>
+            <button class="icon-button" type="button" aria-label="Close" (click)="closeAssignment()"><svg lucideX aria-hidden="true"></svg></button>
+          </header>
+          @if (assignmentMode() === 'manager') {
+            <div class="assignment-content">
+              <label class="assignment-search"><svg lucideSearch aria-hidden="true"></svg><input [value]="managerSearch()" (input)="managerSearch.set($any($event.target).value)" placeholder="Search manager" /></label>
+              <div class="assignment-list">
+                @for (manager of filteredManagers(); track manager._id) {
+                  <label class="assignment-option"><input type="checkbox" [checked]="selectedManagerIds().includes(manager._id)" (change)="toggleManagerSelection(manager._id)" /><span><strong>{{ manager.fullName }}</strong><small>{{ manager.email }}</small></span></label>
+                } @empty { <p class="empty-inline">No managers found.</p> }
+              </div>
+            </div>
+          } @else {
+            <div class="assignment-content">
+              <label class="assignment-search"><svg lucideSearch aria-hidden="true"></svg><input [value]="employeeSearch()" (input)="employeeSearch.set($any($event.target).value)" placeholder="Search employees" /></label>
+              <div class="assignment-list">
+                @for (employee of filteredEmployees(); track employee._id) {
+                  <label class="assignment-option"><input type="checkbox" [checked]="selectedEmployeeIds().includes(employee._id)" (change)="toggleEmployeeSelection(employee._id)" /><span><strong>{{ employee.fullName }}</strong><small>{{ employee.email }}</small></span></label>
+                } @empty { <p class="empty-inline">No employees found.</p> }
+              </div>
+            </div>
+          }
+          <div class="form-actions"><button class="primary-button" type="button" [disabled]="saving()" (click)="saveAssignment()">{{ saving() ? 'Saving…' : 'Save assignment' }}</button><button class="secondary-button" type="button" (click)="closeAssignment()">Cancel</button></div>
         </section>
       </div>
     }

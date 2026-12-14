@@ -95,7 +95,7 @@ export class AnalyticsRepository {
 
   async managerDashboard(managerId: Types.ObjectId, now: Date) {
     const department = await this.departments.findOne({
-      managerId,
+      managerIds: managerId,
       status: RecordStatus.ACTIVE,
       deletedAt: null,
     });
@@ -251,7 +251,7 @@ export class AnalyticsRepository {
   async findManagedDepartmentId(managerId: Types.ObjectId): Promise<Types.ObjectId | null> {
     const department = await this.departments
       .findOne({
-        managerId,
+        managerIds: managerId,
         status: RecordStatus.ACTIVE,
         deletedAt: null,
       })

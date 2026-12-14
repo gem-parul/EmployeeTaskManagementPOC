@@ -4,6 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { WorkApiService } from '../../core/work-api.service';
+import { ToastService } from '../../core/toast.service';
 import { ReviewRecord, ReviewStatus, UserRecord } from '../../core/work.models';
 
 interface MemberChoice {
@@ -20,6 +21,7 @@ export class ReviewsPage {
   private readonly api = inject(WorkApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly toasts = inject(ToastService);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly reviews = signal<ReviewRecord[]>([]);
@@ -53,7 +55,9 @@ export class ReviewsPage {
     });
     if (this.role === 'Admin') {
       this.api.users({ limit: 100, status: 'Active' }).subscribe({
-        next: (result) => this.members.set(result.items.filter((user) => user.role === 'Employee').map(this.toMemberChoice)),
+        next: (result) => this.members.set(result.items
+          .filter((user) => user.roles?.includes('Employee') ?? user.role === 'Employee')
+          .map(this.toMemberChoice)),
         error: (error: unknown) => this.fail(error),
       });
     } else if (this.role === 'Manager') {
@@ -98,7 +102,7 @@ export class ReviewsPage {
         });
     request.subscribe({
       next: () => {
-        this.successMessage.set(editingReview ? 'Review updated.' : this.role === 'Employee' ? 'Self-review saved as a draft.' : 'Review created.');
+        this.toasts.success(editingReview ? 'Review updated.' : this.role === 'Employee' ? 'Self-review saved as a draft.' : 'Review created.');
         this.editingReview.set(null);
         this.form.reset({ employeeId: '', period: '', score: 3, summary: '' });
         this.saving.set(false);
@@ -141,7 +145,7 @@ export class ReviewsPage {
   private saveStatus(review: ReviewRecord, status: ReviewStatus): void {
     this.api.update<ReviewRecord>(`/reviews/${encodeURIComponent(review._id)}`, { status }).subscribe({
       next: () => {
-        this.successMessage.set(`Review marked ${status.toLowerCase()}.`);
+        this.toasts.success(`Review marked ${status.toLowerCase()}.`);
         this.load();
       },
       error: (error: unknown) => this.fail(error),
@@ -158,9 +162,9 @@ export class ReviewsPage {
   private fail(error: unknown, isSaving = false): void {
     if (error instanceof HttpErrorResponse) {
       const message = error.error?.message;
-      this.errorMessage.set(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The review request failed.');
+      this.toasts.error(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The review request failed.');
     } else {
-      this.errorMessage.set('The review request failed.');
+      this.toasts.error('The review request failed.');
     }
     this.loading.set(false);
     if (isSaving) this.saving.set(false);

@@ -18,8 +18,6 @@
       <p class="eyebrow">SECURITY</p>
       <h2>Change password</h2>
       <p class="description">Choose a strong password. You’ll be asked to sign in again after it changes.</p>
-      @if (successMessage()) { <div class="notice success" role="status">{{ successMessage() }}</div> }
-      @if (errorMessage()) { <div class="notice error" role="alert">{{ errorMessage() }}</div> }
       <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
         <label for="current-password">Current password</label>
         <app-password-input inputId="current-password" [control]="passwordForm.controls.currentPassword" autocomplete="current-password" />

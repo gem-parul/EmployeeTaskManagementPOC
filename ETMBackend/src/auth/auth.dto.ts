@@ -5,7 +5,7 @@ import {
   IsOptional,
   MaxLength,
   MinLength,
-} from 'class-validator';
+} from "class-validator";
 
 export class RegisterDto {
   @IsString()
@@ -21,7 +21,8 @@ export class RegisterDto {
   @MinLength(12)
   @MaxLength(72)
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/, {
-    message: 'Password must include uppercase, lowercase, number, and symbol characters',
+    message:
+      "Password must include uppercase, lowercase, number, and symbol characters",
   })
   password!: string;
 }
@@ -47,7 +48,8 @@ export class ChangePasswordDto {
   @MinLength(12)
   @MaxLength(72)
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/, {
-    message: 'Password must include uppercase, lowercase, number, and symbol characters',
+    message:
+      "Password must include uppercase, lowercase, number, and symbol characters",
   })
   newPassword!: string;
 }
@@ -62,7 +64,8 @@ export class ForgotPasswordDto {
   @MinLength(12)
   @MaxLength(72)
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/, {
-    message: 'Password must include uppercase, lowercase, number, and symbol characters',
+    message:
+      "Password must include uppercase, lowercase, number, and symbol characters",
   })
   newPassword?: string;
 }
@@ -77,7 +80,8 @@ export class ResetPasswordDto {
   @MinLength(12)
   @MaxLength(72)
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/, {
-    message: 'Password must include uppercase, lowercase, number, and symbol characters',
+    message:
+      "Password must include uppercase, lowercase, number, and symbol characters",
   })
   newPassword!: string;
 }

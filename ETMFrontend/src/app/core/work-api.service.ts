@@ -24,6 +24,8 @@ export interface ListQuery {
   status?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  role?: 'Admin' | 'Manager' | 'Employee';
+  departmentId?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +44,10 @@ export class WorkApiService {
 
   departments(query: ListQuery = {}): Observable<PageResult<DepartmentRecord>> {
     return this.list('/departments', query);
+  }
+
+  department(id: string): Observable<DepartmentRecord> {
+    return this.get(`/departments/${encodeURIComponent(id)}`);
   }
 
   projects(query: ListQuery = {}): Observable<PageResult<ProjectRecord>> {

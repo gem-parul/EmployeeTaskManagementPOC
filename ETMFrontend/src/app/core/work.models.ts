@@ -27,6 +27,7 @@ export interface DepartmentRecord {
   code: string;
   description?: string;
   managerId: string | null;
+  managerIds: string[];
   status: RecordStatus;
 }
 
