@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { WorkApiService } from '../../core/work-api.service';
+import { ToastService } from '../../core/toast.service';
 import { DepartmentRecord, StatusMetric } from '../../core/work.models';
 
 @Component({
@@ -13,6 +14,7 @@ import { DepartmentRecord, StatusMetric } from '../../core/work.models';
 export class ReportsPage {
   private readonly api = inject(WorkApiService);
   private readonly auth = inject(AuthService);
+  private readonly toasts = inject(ToastService);
   readonly isAdmin = this.auth.currentUser()?.role === 'Admin';
   readonly loading = signal(true);
   readonly exporting = signal(false);
@@ -53,7 +55,7 @@ export class ReportsPage {
     this.errorMessage.set('');
     this.successMessage.set('');
     if (this.fromDate && this.toDate && this.fromDate >= this.toDate) {
-      this.errorMessage.set('The end date must be after the start date.');
+      this.toasts.error('The end date must be after the start date.');
       return;
     }
     this.exporting.set(true);
@@ -66,7 +68,7 @@ export class ReportsPage {
         link.click();
         URL.revokeObjectURL(url);
         this.exporting.set(false);
-        this.successMessage.set('Task report downloaded.');
+        this.toasts.success('Task report downloaded.');
       },
       error: (error: unknown) => this.fail(error, true),
     });
@@ -79,9 +81,9 @@ export class ReportsPage {
   private fail(error: unknown, isExporting = false): void {
     if (error instanceof HttpErrorResponse) {
       const message = error.error?.message;
-      this.errorMessage.set(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The report request failed.');
+      this.toasts.error(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The report request failed.');
     } else {
-      this.errorMessage.set('The report request failed.');
+      this.toasts.error('The report request failed.');
     }
     this.loading.set(false);
     if (isExporting) this.exporting.set(false);

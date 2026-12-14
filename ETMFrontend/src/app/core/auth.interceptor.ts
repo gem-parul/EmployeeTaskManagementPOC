@@ -1,8 +1,4 @@
-import {
-  HttpContextToken,
-  HttpErrorResponse,
-  HttpInterceptorFn,
-} from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -28,7 +24,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   const token = auth.getAccessToken();
   const user = auth.currentUser();
-  const activeRole = request.headers.get('X-Active-Role') ?? (user?.canSwitchRoles ? user.role : undefined);
+  const activeRole =
+    request.headers.get('X-Active-Role') ?? (user?.canSwitchRoles ? user.role : undefined);
   const roleHeaders: Record<string, string> = activeRole ? { 'X-Active-Role': activeRole } : {};
   const authorizedRequest = token
     ? request.clone({ setHeaders: { Authorization: `Bearer ${token}`, ...roleHeaders } })

@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class HttpConfig {
@@ -7,7 +7,7 @@ export class HttpConfig {
   readonly frontendOrigin: string;
 
   constructor(config: ConfigService) {
-    this.port = config.get<number>('PORT', 3000);
-    this.frontendOrigin = config.getOrThrow<string>('FRONTEND_ORIGIN');
+    this.port = config.get<number>("PORT", 3000);
+    this.frontendOrigin = config.getOrThrow<string>("FRONTEND_ORIGIN");
   }
 }

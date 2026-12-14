@@ -1,7 +1,5 @@
 <section class="feature-page">
   <header class="feature-heading"><div><p class="eyebrow">INSIGHTS</p><h1>Reports</h1><p>Monitor task delivery and export reporting data.</p></div></header>
-  @if (errorMessage()) { <div class="feedback error" role="alert">{{ errorMessage() }}</div> }
-  @if (successMessage()) { <div class="feedback success" role="status">{{ successMessage() }}</div> }
   <section class="feature-card report-card">
     <div class="report-heading"><div><p class="eyebrow">TASK COMPLETION</p><h2>Tasks by status</h2><p>{{ taskCount }} tasks in this report</p></div><div class="report-total">{{ taskCount }}<small>Total tasks</small></div></div>
     @if (loading()) { <div class="loading-state">Loading report…</div> }

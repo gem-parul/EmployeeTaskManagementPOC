@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { ToastService } from '../core/toast.service';
 import { PasswordInput } from '../shared/password-input';
 
 const passwordValidators = [
@@ -22,6 +23,7 @@ export class AccountPage {
   private readonly auth = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
   readonly busy = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
@@ -50,12 +52,12 @@ export class AccountPage {
     this.busy.set(true);
     this.auth.changePassword(currentPassword, newPassword).subscribe({
       next: (message) => {
-        this.successMessage.set(message);
+        this.toasts.success(message);
         this.busy.set(false);
         void this.router.navigate(['/login'], { queryParams: { passwordChanged: '1' } });
       },
       error: (error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error));
+        this.toasts.error(this.getErrorMessage(error));
         this.busy.set(false);
       },
     });

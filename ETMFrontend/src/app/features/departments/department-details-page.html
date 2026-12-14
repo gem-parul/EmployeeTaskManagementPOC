@@ -1,0 +1,52 @@
+<section class="feature-page">
+  <header class="feature-heading">
+    <div>
+      <p class="eyebrow">CLIENT COUNCIL</p>
+      <h1>{{ department()?.name ?? 'Department details' }}</h1>
+      <p>{{ department()?.description || 'Delivery council overview and assignments.' }}</p>
+    </div>
+    <a class="secondary-button" routerLink="/departments"><svg lucideArrowLeft aria-hidden="true"></svg>Back</a>
+  </header>
+
+  @if (loading()) { <div class="loading-state">Loading department details…</div> }
+  @else {
+    <div class="department-details-grid">
+      <section class="feature-card">
+        <div class="card-title"><div><p class="eyebrow">ASSIGNMENTS</p><h2>Manager</h2></div><svg lucideUserPlus aria-hidden="true"></svg></div>
+        <label class="assignment-search"><svg lucideSearch aria-hidden="true"></svg><input [value]="managerSearch()" (input)="managerSearch.set($any($event.target).value)" placeholder="Search managers" /></label>
+        <div class="assignment-list">
+          @for (manager of filteredManagers(); track manager._id) {
+            <label class="assignment-option"><input type="checkbox" [checked]="selectedManagerIds().includes(manager._id)" (change)="toggleManager(manager._id)" /><span><strong>{{ manager.fullName }}</strong><small>{{ manager.email }}</small></span></label>
+          } @empty { <p class="empty-inline">No managers found.</p> }
+        </div>
+      </section>
+
+      <section class="feature-card">
+        <div class="card-title"><div><p class="eyebrow">TEAM</p><h2>Employees</h2></div><svg lucideUsers aria-hidden="true"></svg></div>
+        <label class="assignment-search"><svg lucideSearch aria-hidden="true"></svg><input [value]="employeeSearch()" (input)="employeeSearch.set($any($event.target).value)" placeholder="Search employees" /></label>
+        <div class="assignment-list employee-assignment-list">
+          @for (employee of filteredEmployees(); track employee._id) {
+            <label class="assignment-option"><input type="checkbox" [checked]="selectedEmployeeIds().includes(employee._id)" (change)="toggleEmployee(employee._id)" /><span><strong>{{ employee.fullName }}</strong><small>{{ employee.email }}</small></span></label>
+          } @empty { <p class="empty-inline">No employees found.</p> }
+        </div>
+      </section>
+
+      <section class="feature-card projects-detail-card">
+        <div class="card-title"><div><p class="eyebrow">PORTFOLIO</p><h2>Associated projects</h2></div><span class="count-badge">{{ projects().length }} projects</span></div>
+        @if (projects().length) {
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Project</th><th>Timeline</th><th>Team</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (project of projects(); track project._id) {
+                  <tr><td class="primary-cell">{{ project.name }}</td><td>{{ project.startDate | date:'mediumDate' }} – {{ project.targetDate | date:'mediumDate' }}</td><td>{{ project.memberIds.length }} members</td><td><span class="status-tag">{{ project.status }}</span></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else { <div class="empty-state"><strong>No projects assigned</strong><p>Create a project for this client council.</p></div> }
+      </section>
+    </div>
+    <div class="form-actions"><button class="primary-button" type="button" [disabled]="saving()" (click)="saveAssignments()">{{ saving() ? 'Saving…' : 'Save assignments' }}</button></div>
+  }
+</section>

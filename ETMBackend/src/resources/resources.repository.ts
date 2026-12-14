@@ -61,6 +61,10 @@ export class MongooseRepository<T> {
       .findByIdAndUpdate(id, update, { new: true, runValidators: true })
       .exec();
   }
+
+  updateMany(filter: FilterQuery<T>, update: UpdateQuery<T>) {
+    return this.model.updateMany(filter, update).exec();
+  }
 }
 
 @Injectable()

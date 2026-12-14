@@ -1,6 +1,6 @@
-import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
-import { AuthRepository } from './auth.repository';
+import { Module } from "@nestjs/common";
+import { MongooseModule } from "@nestjs/mongoose";
+import { AuthRepository } from "./auth.repository";
 import {
   AuthSession,
   AuthSessionSchema,
@@ -20,7 +20,7 @@ import {
   TaskSchema,
   User,
   UserSchema,
-} from './schemas';
+} from "./schemas";
 
 @Module({
   imports: [

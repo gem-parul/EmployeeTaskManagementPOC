@@ -1,14 +1,18 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
-import { environment } from '../../environments/environment';
 import {
-  AccessTokenResponse,
-  ApiResponse,
-  AuthUser,
-  LoginResponse,
-  UserRole,
-} from './auth.models';
+  Observable,
+  catchError,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
+import { environment } from '../../environments/environment';
+import { AccessTokenResponse, ApiResponse, AuthUser, LoginResponse, UserRole } from './auth.models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -21,11 +25,9 @@ export class AuthService {
 
   login(email: string, password: string): Observable<AuthUser> {
     return this.http
-      .post<ApiResponse<LoginResponse>>(
-        `${this.baseUrl}/login`,
-        { email, password },
-        { withCredentials: true },
-      )
+      .post<
+        ApiResponse<LoginResponse>
+      >(`${this.baseUrl}/login`, { email, password }, { withCredentials: true })
       .pipe(
         map(({ data }) => {
           this.accessToken = data.accessToken;
@@ -50,7 +52,10 @@ export class AuthService {
       .get<ApiResponse<{ user: AuthUser }>>(`${this.baseUrl}/me`, {
         headers: { 'X-Active-Role': role },
       })
-      .pipe(map(({ data }) => data.user), tap((user) => this.currentUser.set(user)));
+      .pipe(
+        map(({ data }) => data.user),
+        tap((user) => this.currentUser.set(user)),
+      );
   }
 
   requestPasswordReset(email: string, newPassword?: string): Observable<string> {
@@ -73,10 +78,9 @@ export class AuthService {
 
   changePassword(currentPassword: string, newPassword: string): Observable<string> {
     return this.http
-      .post<ApiResponse<{ message: string }>>(
-        `${this.baseUrl}/change-password`,
-        { currentPassword, newPassword },
-      )
+      .post<
+        ApiResponse<{ message: string }>
+      >(`${this.baseUrl}/change-password`, { currentPassword, newPassword })
       .pipe(
         map(({ data }) => data.message),
         tap(() => this.clearSession()),
@@ -85,11 +89,9 @@ export class AuthService {
 
   logout(): Observable<void> {
     return this.http
-      .post<ApiResponse<{ message: string }>>(
-        `${this.baseUrl}/logout`,
-        {},
-        { withCredentials: true },
-      )
+      .post<
+        ApiResponse<{ message: string }>
+      >(`${this.baseUrl}/logout`, {}, { withCredentials: true })
       .pipe(
         map(() => undefined),
         finalize(() => this.clearSession()),
@@ -118,11 +120,9 @@ export class AuthService {
     if (this.refreshRequest) return this.refreshRequest;
 
     this.refreshRequest = this.http
-      .post<ApiResponse<AccessTokenResponse>>(
-        `${this.baseUrl}/refresh`,
-        {},
-        { withCredentials: true },
-      )
+      .post<
+        ApiResponse<AccessTokenResponse>
+      >(`${this.baseUrl}/refresh`, {}, { withCredentials: true })
       .pipe(
         map(({ data }) => {
           this.accessToken = data.accessToken;

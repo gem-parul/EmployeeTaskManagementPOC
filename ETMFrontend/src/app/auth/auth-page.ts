@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../core/auth.service';
+import { ToastService } from '../core/toast.service';
 import { PasswordInput } from '../shared/password-input';
 
 type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
@@ -28,6 +29,7 @@ export class AuthPage implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
   readonly mode = signal<AuthMode>('login');
   readonly busy = signal(false);
   readonly errorMessage = signal('');
@@ -65,15 +67,15 @@ export class AuthPage implements OnInit {
 
     const queryParams = this.route.snapshot.queryParamMap;
     if (queryParams.has('registered')) {
-      this.successMessage.set('Account created. Sign in with your new credentials.');
+      this.toasts.success('Account created. Sign in with your new credentials.');
     } else if (queryParams.has('passwordReset')) {
-      this.successMessage.set('Password updated. Sign in with your new password.');
+      this.toasts.success('Password updated. Sign in with your new password.');
     } else if (queryParams.has('passwordChanged')) {
-      this.successMessage.set('Password changed. Sign in with your new password.');
+      this.toasts.success('Password changed. Sign in with your new password.');
     } else if (queryParams.has('logoutFailed')) {
-      this.errorMessage.set('Could not confirm sign out with the server. Your local session was cleared.');
+      this.toasts.error('Could not confirm sign out. Your local session was cleared.');
     } else if (queryParams.has('unavailable')) {
-      this.errorMessage.set('Could not reach the API. Confirm the backend is running and try again.');
+      this.toasts.error('Could not reach the API. Confirm the backend is running.');
     }
   }
 
@@ -94,9 +96,8 @@ export class AuthPage implements OnInit {
       return;
     }
     const form = this.registerForm.getRawValue();
-    this.runRequest(
-      this.auth.register(form.fullName, form.email, form.password),
-      () => this.router.navigate(['/login'], { queryParams: { registered: '1' } }),
+    this.runRequest(this.auth.register(form.fullName, form.email, form.password), () =>
+      this.router.navigate(['/login'], { queryParams: { registered: '1' } }),
     );
   }
 
@@ -106,15 +107,17 @@ export class AuthPage implements OnInit {
       this.forgotForm.controls.newPassword.value !== this.forgotForm.controls.confirmPassword.value
     ) {
       this.forgotForm.markAllAsTouched();
-      if (this.forgotForm.controls.newPassword.value !== this.forgotForm.controls.confirmPassword.value) {
+      if (
+        this.forgotForm.controls.newPassword.value !==
+        this.forgotForm.controls.confirmPassword.value
+      ) {
         this.errorMessage.set('The passwords do not match.');
       }
       return;
     }
     const form = this.forgotForm.getRawValue();
-    this.runRequest(
-      this.auth.requestPasswordReset(form.email, form.newPassword),
-      () => this.router.navigate(['/login'], { queryParams: { passwordReset: '1' } }),
+    this.runRequest(this.auth.requestPasswordReset(form.email, form.newPassword), () =>
+      this.router.navigate(['/login'], { queryParams: { passwordReset: '1' } }),
     );
   }
 
@@ -123,9 +126,14 @@ export class AuthPage implements OnInit {
       this.errorMessage.set('This password reset link is invalid or missing its token.');
       return;
     }
-    if (this.resetForm.invalid || this.resetForm.controls.password.value !== this.resetForm.controls.confirmPassword.value) {
+    if (
+      this.resetForm.invalid ||
+      this.resetForm.controls.password.value !== this.resetForm.controls.confirmPassword.value
+    ) {
       this.resetForm.markAllAsTouched();
-      if (this.resetForm.controls.password.value !== this.resetForm.controls.confirmPassword.value) {
+      if (
+        this.resetForm.controls.password.value !== this.resetForm.controls.confirmPassword.value
+      ) {
         this.errorMessage.set('The passwords do not match.');
       }
       return;
@@ -142,7 +150,7 @@ export class AuthPage implements OnInit {
     request.subscribe({
       next: onSuccess,
       error: (error: unknown) => {
-        this.errorMessage.set(this.getErrorMessage(error));
+        this.toasts.error(this.getErrorMessage(error));
         this.busy.set(false);
       },
       complete: () => this.busy.set(false),

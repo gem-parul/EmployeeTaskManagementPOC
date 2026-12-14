@@ -48,6 +48,13 @@ export const routes: Routes = [
         data: { roles: ['Admin'] },
       },
       {
+        path: 'departments/:id',
+        loadComponent: () =>
+          import('./features/departments/department-details-page').then((module) => module.DepartmentDetailsPage),
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+      },
+      {
         path: 'projects',
         loadComponent: () =>
           import('./features/projects/projects-page').then((module) => module.ProjectsPage),

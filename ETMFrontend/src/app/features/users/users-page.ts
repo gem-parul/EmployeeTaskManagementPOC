@@ -6,6 +6,7 @@ import { WorkApiService } from '../../core/work-api.service';
 import { DepartmentRecord, UserRecord } from '../../core/work.models';
 import { PasswordInput } from '../../shared/password-input';
 import { UserRole } from '../../core/auth.models';
+import { ToastService } from '../../core/toast.service';
 
 @Component({
   selector: 'app-users-page',
@@ -16,6 +17,7 @@ export class UsersPage {
   private readonly api = inject(WorkApiService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly toasts = inject(ToastService);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly users = signal<UserRecord[]>([]);
@@ -26,6 +28,7 @@ export class UsersPage {
   readonly successMessage = signal('');
   readonly currentUserId = this.auth.currentUser()?.id ?? '';
   readonly roleOptions: readonly UserRole[] = ['Admin', 'Manager', 'Employee'];
+  readonly roleFilter = signal<UserRole | 'All'>('All');
   readonly form = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
@@ -53,7 +56,12 @@ export class UsersPage {
   load(): void {
     this.loading.set(true);
     this.errorMessage.set('');
-    this.api.users({ limit: 100, search: this.search() }).subscribe({
+    const roleFilter = this.roleFilter();
+    this.api.users({
+      limit: 100,
+      search: this.search(),
+      role: roleFilter === 'All' ? undefined : roleFilter,
+    }).subscribe({
       next: (result) => {
         this.users.set(result.items);
         this.loading.set(false);
@@ -98,7 +106,7 @@ export class UsersPage {
     this.saving.set(true);
     this.api.create<UserRecord>('/users', input).subscribe({
       next: () => {
-        this.successMessage.set('User created.');
+        this.toasts.success('User created.');
         this.form.reset({ fullName: '', email: '', password: '', roles: ['Employee'], departmentId: '' });
         this.saving.set(false);
         this.load();
@@ -111,7 +119,7 @@ export class UsersPage {
     const status = user.status === 'Active' ? 'Inactive' : 'Active';
     this.api.update<UserRecord>(`/users/${encodeURIComponent(user._id)}`, { status }).subscribe({
       next: () => {
-        this.successMessage.set(`${user.fullName} is now ${status.toLowerCase()}.`);
+        this.toasts.success(`${user.fullName} is now ${status.toLowerCase()}.`);
         this.load();
       },
       error: (error: unknown) => this.fail(error),
@@ -141,13 +149,15 @@ export class UsersPage {
       email: value.email.trim(),
       roles: value.roles,
       status: value.status,
-      ...(value.roles.includes('Employee') && value.departmentId ? { departmentId: value.departmentId } : {}),
+      departmentId: value.roles.includes('Employee')
+        ? (value.departmentId || null)
+        : null,
     };
     this.saving.set(true);
     this.api.update<UserRecord>(`/users/${encodeURIComponent(user._id)}`, input).subscribe({
       next: () => {
         this.editingUser.set(null);
-        this.successMessage.set('User details updated.');
+        this.toasts.success('User details updated.');
         this.saving.set(false);
         this.load();
       },
@@ -156,7 +166,7 @@ export class UsersPage {
   }
 
   private fail(error: unknown, isSaving = false): void {
-    this.errorMessage.set(this.describeError(error));
+    this.toasts.error(this.describeError(error));
     this.loading.set(false);
     if (isSaving) this.saving.set(false);
   }

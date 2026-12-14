@@ -9,6 +9,7 @@ import {
   IsNumber,
   IsIn,
   IsOptional,
+  ValidateIf,
   IsString,
   Matches,
   Max,
@@ -70,6 +71,14 @@ export class PaginationDto {
   @IsOptional()
   @IsIn(['asc', 'desc'])
   sortOrder: 'asc' | 'desc' = 'desc';
+
+  @IsOptional()
+  @IsIn([UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE])
+  role?: UserRole;
+
+  @IsOptional()
+  @IsMongoId()
+  departmentId?: string;
 }
 
 export class CreateUserDto {
@@ -118,8 +127,9 @@ export class UpdateUserDto {
   roles?: UserRole[];
 
   @IsOptional()
+  @ValidateIf((_object, value) => value !== null)
   @IsMongoId()
-  departmentId?: string;
+  departmentId?: string | null;
 
   @IsOptional()
   @IsEnum(RecordStatus)
@@ -145,6 +155,13 @@ export class CreateDepartmentDto {
   @IsOptional()
   @IsMongoId()
   managerId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsMongoId({ each: true })
+  managerIds?: string[];
 }
 
 export class UpdateDepartmentDto {
@@ -170,8 +187,21 @@ export class UpdateDepartmentDto {
   managerId?: string | null;
 
   @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsMongoId({ each: true })
+  managerIds?: string[];
+
+  @IsOptional()
   @IsEnum(RecordStatus)
   status?: RecordStatus;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsMongoId({ each: true })
+  employeeIds?: string[];
 }
 
 export class CreateProjectDto {
@@ -216,6 +246,10 @@ export class UpdateProjectDto {
   @IsString()
   @MaxLength(2000)
   description?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  departmentId?: string;
 
   @IsOptional()
   @IsDateString()

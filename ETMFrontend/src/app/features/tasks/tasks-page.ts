@@ -4,6 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { WorkApiService } from '../../core/work-api.service';
+import { ToastService } from '../../core/toast.service';
 import {
   ProjectRecord,
   TaskCommentRecord,
@@ -28,6 +29,7 @@ export class TasksPage {
   private readonly api = inject(WorkApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly toasts = inject(ToastService);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly tasks = signal<TaskRecord[]>([]);
@@ -80,7 +82,9 @@ export class TasksPage {
     });
     if (this.canManage && this.auth.currentUser()?.role === 'Admin') {
       this.api.users({ limit: 100, status: 'Active' }).subscribe({
-        next: (result) => this.members.set(result.items.filter((user) => user.role === 'Employee').map(this.toMemberChoice)),
+        next: (result) => this.members.set(result.items
+          .filter((user) => user.roles?.includes('Employee') ?? user.role === 'Employee')
+          .map(this.toMemberChoice)),
         error: (error: unknown) => this.fail(error),
       });
     } else if (this.canManage) {
@@ -122,7 +126,7 @@ export class TasksPage {
       : this.api.create<TaskRecord>('/tasks', { ...input, projectId: value.projectId });
     request.subscribe({
       next: () => {
-        this.successMessage.set(editingTask ? 'Task updated.' : 'Task assigned.');
+        this.toasts.success(editingTask ? 'Task updated.' : 'Task assigned.');
         this.editingTask.set(null);
         this.form.reset({ title: '', description: '', projectId: '', assigneeId: '', dueDate: '', priority: 'Medium' });
         this.saving.set(false);
@@ -153,7 +157,7 @@ export class TasksPage {
     const status = (event.target as HTMLSelectElement).value as TaskStatus;
     this.api.updateTaskStatus(task._id, status).subscribe({
       next: () => {
-        this.successMessage.set('Task status updated.');
+        this.toasts.success('Task status updated.');
         this.load();
       },
       error: (error: unknown) => this.fail(error),
@@ -164,7 +168,7 @@ export class TasksPage {
     if (!window.confirm(`Archive “${task.title}”?`)) return;
     this.api.archive(`/tasks/${encodeURIComponent(task._id)}`).subscribe({
       next: () => {
-        this.successMessage.set('Task archived.');
+        this.toasts.success('Task archived.');
         this.load();
       },
       error: (error: unknown) => this.fail(error),
@@ -236,9 +240,9 @@ export class TasksPage {
   private fail(error: unknown, isSaving = false): void {
     if (error instanceof HttpErrorResponse) {
       const message = error.error?.message;
-      this.errorMessage.set(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The task request failed.');
+      this.toasts.error(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message : 'The task request failed.');
     } else {
-      this.errorMessage.set('The task request failed.');
+      this.toasts.error('The task request failed.');
     }
     this.loading.set(false);
     if (isSaving) this.saving.set(false);

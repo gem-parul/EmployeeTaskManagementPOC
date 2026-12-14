@@ -10,6 +10,7 @@ import { FilterQuery, Types } from 'mongoose';
 import { AuthenticatedUser } from '../auth/auth.types';
 import {
   Department,
+  DepartmentDocument,
   Notification,
   Project,
   ProjectStatus,
@@ -66,10 +67,20 @@ export class ResourcesService {
 
   async listUsers(query: PaginationDto): Promise<PageResult<UserDocument>> {
     const filter: FilterQuery<User> = { deletedAt: null };
+    const conditions: FilterQuery<User>[] = [{ deletedAt: null }];
+    if (query.role) {
+      conditions.push({
+        $or: [
+        { role: query.role },
+        { roles: { $in: [query.role] } },
+        ],
+      });
+    }
     const search = this.searchPattern(query.search);
-    if (search) filter.$or = [{ fullName: search }, { email: search }];
+    if (search) conditions.push({ $or: [{ fullName: search }, { email: search }] });
     const status = this.matchStatus(query.status, Object.values(RecordStatus));
     if (status) filter.status = status;
+    if (conditions.length > 1) filter.$and = conditions;
     return this.users.list(
       filter,
       query.page,
@@ -84,7 +95,11 @@ export class ResourcesService {
     if (Buffer.byteLength(input.password, 'utf8') > 72) {
       throw new BadRequestException('Password must be no more than 72 UTF-8 bytes');
     }
-    if (input.roles.includes(UserRole.MANAGER) && input.departmentId) {
+    if (
+      input.roles.includes(UserRole.MANAGER) &&
+      !input.roles.includes(UserRole.EMPLOYEE) &&
+      input.departmentId
+    ) {
       throw new BadRequestException('Assign a Manager through the department manager field');
     }
     await this.assertDepartment(input.departmentId);
@@ -115,7 +130,11 @@ export class ResourcesService {
     ) {
       throw new BadRequestException('You cannot disable or demote your own administrator account');
     }
-    if (input.roles?.includes(UserRole.MANAGER) && input.departmentId) {
+    if (
+      input.roles?.includes(UserRole.MANAGER) &&
+      !input.roles.includes(UserRole.EMPLOYEE) &&
+      input.departmentId
+    ) {
       throw new BadRequestException('Assign a Manager through the department manager field');
     }
     if (
@@ -124,17 +143,24 @@ export class ResourcesService {
       !input.roles.includes(UserRole.MANAGER)
     ) {
       const managedDepartment = await this.departments.findOne({
-        managerId: current._id,
+        managerIds: current._id,
         deletedAt: null,
       });
       if (managedDepartment) {
         throw new BadRequestException('Assign another department manager before changing this role');
       }
     }
-    if (current.role === UserRole.MANAGER && input.departmentId !== undefined) {
+    if (
+      current.role === UserRole.MANAGER &&
+      input.departmentId !== undefined &&
+      (!input.roles || !input.roles.includes(UserRole.EMPLOYEE))
+    ) {
       throw new BadRequestException('Change a Manager department through the department manager field');
     }
     if (input.departmentId) await this.assertDepartment(input.departmentId);
+    if (input.roles !== undefined && !input.roles.includes(UserRole.EMPLOYEE)) {
+      if (input.departmentId === undefined) input.departmentId = null;
+    }
     const update: Partial<User> = {
       ...(input.fullName !== undefined ? { fullName: input.fullName.trim() } : {}),
       ...(input.email !== undefined ? { email: input.email.trim().toLowerCase() } : {}),
@@ -142,7 +168,7 @@ export class ResourcesService {
         ? { role: input.roles[0], roles: input.roles }
         : {}),
       ...(input.departmentId !== undefined
-        ? { departmentId: new Types.ObjectId(input.departmentId) }
+        ? { departmentId: input.departmentId ? new Types.ObjectId(input.departmentId) : null }
         : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
       updatedBy: new Types.ObjectId(actor.sub),
@@ -189,19 +215,85 @@ export class ResourcesService {
     return this.departments.list(filter, query.page, query.limit, query.sortBy, query.sortOrder);
   }
 
+  async getDepartment(id: string): Promise<DepartmentDocument> {
+    return this.findDepartment(id);
+  }
+
   async createDepartment(input: CreateDepartmentDto, actor: AuthenticatedUser) {
-    const manager = input.managerId ? await this.findManager(input.managerId) : null;
-    if (manager) await this.assertManagerUnassigned(manager.id);
+    const name = input.name.trim();
+    const code = input.code.trim().toUpperCase();
+    const activeDuplicate = await this.departments.findOne({
+      deletedAt: null,
+      $or: [
+        { name: new RegExp(`^${this.escapeRegex(name)}$`, 'i') },
+        { code },
+      ],
+    });
+    if (activeDuplicate) {
+      const duplicateName = activeDuplicate.name.toLowerCase() === name.toLowerCase();
+      throw new BadRequestException(
+        duplicateName
+          ? 'A client council with this name already exists'
+          : 'A client council with this code already exists',
+      );
+    }
+    const archivedDuplicate = await this.departments.findOne({
+      deletedAt: { $ne: null },
+      $or: [
+        { name: new RegExp(`^${this.escapeRegex(name)}$`, 'i') },
+        { code },
+      ],
+    });
+    if (archivedDuplicate) {
+      const managerIds = input.managerIds ?? (input.managerId ? [input.managerId] : []);
+      const managers = await Promise.all(managerIds.map((id) => this.findManager(id)));
+      const reactivated = await this.departments.updateById(archivedDuplicate.id, {
+        $set: {
+          name,
+          code,
+          description: input.description?.trim(),
+          managerIds: managers.map((manager) => manager._id),
+          status: RecordStatus.ACTIVE,
+          deletedAt: null,
+          updatedBy: new Types.ObjectId(actor.sub),
+        },
+      });
+      if (!reactivated) throw new NotFoundException('Archived client council could not be restored');
+      for (const manager of managers) {
+        await this.users.updateById(manager.id, {
+          $set: {
+            departmentId: reactivated._id,
+            roles: [...new Set([...(manager.roles ?? [manager.role]), UserRole.MANAGER])],
+            updatedBy: new Types.ObjectId(actor.sub),
+          },
+        });
+      }
+      this.logger.log(
+        JSON.stringify({ event: 'department.reactivated', actorId: actor.sub, targetId: reactivated.id }),
+      );
+      return reactivated;
+    }
+    const managerIds = input.managerIds ?? (input.managerId ? [input.managerId] : []);
+    const managers = await Promise.all(managerIds.map((id) => this.findManager(id)));
     const department = await this.departments.create({
       name: input.name.trim(),
       code: input.code.trim().toUpperCase(),
       description: input.description?.trim(),
-      managerId: input.managerId ? new Types.ObjectId(input.managerId) : null,
+      managerIds: managers.map((manager) => manager._id),
       status: RecordStatus.ACTIVE,
       createdBy: new Types.ObjectId(actor.sub),
       updatedBy: new Types.ObjectId(actor.sub),
       deletedAt: null,
     });
+    for (const manager of managers) {
+      await this.users.updateById(manager.id, {
+        $set: {
+          departmentId: department._id,
+          roles: [...new Set([...(manager.roles ?? [manager.role]), UserRole.MANAGER])],
+          updatedBy: new Types.ObjectId(actor.sub),
+        },
+      });
+    }
     this.logger.log(
       JSON.stringify({
         event: 'department.created',
@@ -214,32 +306,69 @@ export class ResourcesService {
 
   async updateDepartment(id: string, input: UpdateDepartmentDto, actor: AuthenticatedUser) {
     const department = await this.findDepartment(id);
-    const manager = input.managerId ? await this.findManager(input.managerId) : null;
-    if (manager && department.managerId?.toString() !== manager.id) {
-      await this.assertManagerUnassigned(manager.id, department.id);
-    }
+    const managerIds = input.managerIds
+      ?? (input.managerId !== undefined ? (input.managerId ? [input.managerId] : []) : undefined);
+    const managers = managerIds
+      ? await Promise.all(managerIds.map((managerId) => this.findManager(managerId)))
+      : undefined;
     const update: Partial<Department> = {
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
       ...(input.code !== undefined ? { code: input.code.trim().toUpperCase() } : {}),
       ...(input.description !== undefined ? { description: input.description.trim() } : {}),
-      ...(input.managerId !== undefined
-        ? { managerId: manager?._id ?? null }
+      ...(managers
+        ? { managerIds: managers.map((manager) => manager._id) }
         : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
       updatedBy: new Types.ObjectId(actor.sub),
     };
     const updated = await this.departments.updateById(id, { $set: update });
     if (!updated) throw new NotFoundException('Department not found');
+    if (input.employeeIds !== undefined) {
+      await this.assertDepartmentEmployees(input.employeeIds);
+      await this.users.updateMany(
+        {
+          departmentId: department._id,
+          deletedAt: null,
+          _id: { $nin: input.employeeIds.map((employeeId) => new Types.ObjectId(employeeId)) },
+        },
+        { $set: { departmentId: null, updatedBy: new Types.ObjectId(actor.sub) } },
+      );
+      if (input.employeeIds.length) {
+        await this.users.updateMany(
+          {
+            _id: { $in: input.employeeIds.map((employeeId) => new Types.ObjectId(employeeId)) },
+            deletedAt: null,
+          },
+          { $set: { departmentId: department._id, updatedBy: new Types.ObjectId(actor.sub) } },
+        );
+      }
+    }
+    if (managers) {
+      for (const manager of managers) {
+        await this.users.updateById(manager.id, {
+          $set: {
+            departmentId: department._id,
+            roles: [...new Set([...(manager.roles ?? [manager.role]), UserRole.MANAGER])],
+            updatedBy: new Types.ObjectId(actor.sub),
+          },
+        });
+      }
+    }
     return updated;
   }
 
   async deleteDepartment(id: string, actor: AuthenticatedUser) {
     const department = await this.findDepartment(id);
+    for (const managerId of department.managerIds ?? []) {
+      await this.users.updateById(managerId.toString(), {
+        $set: { departmentId: null, updatedBy: new Types.ObjectId(actor.sub) },
+      });
+    }
     await this.departments.updateById(id, {
       $set: {
         deletedAt: new Date(),
         status: RecordStatus.INACTIVE,
-        managerId: null,
+        managerIds: [],
         updatedBy: new Types.ObjectId(actor.sub),
       },
     });
@@ -248,6 +377,9 @@ export class ResourcesService {
 
   async listProjects(actor: AuthenticatedUser, query: PaginationDto) {
     const conditions: FilterQuery<Project>[] = [{ deletedAt: null }];
+    if (query.departmentId) {
+      conditions.push({ departmentId: new Types.ObjectId(query.departmentId) });
+    }
     if (actor.role === UserRole.EMPLOYEE) {
       conditions.push({ memberIds: new Types.ObjectId(actor.sub) });
     } else if (actor.role === UserRole.MANAGER) {
@@ -297,15 +429,21 @@ export class ResourcesService {
   async updateProject(id: string, input: UpdateProjectDto, actor: AuthenticatedUser) {
     const project = await this.findProject(id);
     this.assertProjectManager(project, actor);
+    const departmentId = input.departmentId ?? project.departmentId.toString();
+    if (input.departmentId) {
+      await this.findDepartment(departmentId);
+      await this.assertManagerDepartment(actor, departmentId);
+    }
     const startDate = input.startDate ?? project.startDate.toISOString();
     const targetDate = input.targetDate ?? project.targetDate.toISOString();
     this.assertDateOrder(startDate, targetDate, 'Project target date');
-    if (input.memberIds) {
-      await this.assertProjectMembers(input.memberIds, project.departmentId.toString());
+    if (input.memberIds || input.departmentId) {
+      await this.assertProjectMembers(input.memberIds ?? project.memberIds.map((memberId) => memberId.toString()), departmentId);
     }
     const update: Partial<Project> = {
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
       ...(input.description !== undefined ? { description: input.description.trim() } : {}),
+      ...(input.departmentId !== undefined ? { departmentId: new Types.ObjectId(input.departmentId) } : {}),
       ...(input.startDate !== undefined ? { startDate: new Date(input.startDate) } : {}),
       ...(input.targetDate !== undefined ? { targetDate: new Date(input.targetDate) } : {}),
       ...(input.memberIds !== undefined ? { memberIds: this.uniqueIds(input.memberIds) } : {}),
@@ -472,7 +610,7 @@ export class ResourcesService {
     const filter: FilterQuery<Review> = { deletedAt: null };
     if (actor.role === UserRole.MANAGER) {
       const department = await this.departments.findOne({
-        managerId: new Types.ObjectId(actor.sub),
+        managerIds: new Types.ObjectId(actor.sub),
         status: RecordStatus.ACTIVE,
         deletedAt: null,
       });
@@ -515,7 +653,7 @@ export class ResourcesService {
     if (actor.role === UserRole.MANAGER) {
       const departmentId = employee.departmentId?.toString();
       const department = departmentId ? await this.findDepartment(departmentId) : null;
-      if (department?.managerId?.toString() !== actor.sub) {
+      if (!department?.managerIds?.some((managerId) => managerId.toString() === actor.sub)) {
         throw new ForbiddenException('Managers can only review employees in their department');
       }
     }
@@ -654,34 +792,35 @@ export class ResourcesService {
   ): Promise<void> {
     if (actor.role === UserRole.ADMIN) return;
     const department = await this.findDepartment(departmentId);
-    if (actor.role !== UserRole.MANAGER || department.managerId?.toString() !== actor.sub) {
+    if (actor.role !== UserRole.MANAGER || !department.managerIds?.some((managerId) => managerId.toString() === actor.sub)) {
       throw new ForbiddenException('You can only manage projects in your department');
     }
   }
 
   private async assertManagerUnassigned(
-    managerId: string,
-    currentDepartmentId?: string,
+    _managerId: string,
+    _currentDepartmentId?: string,
   ): Promise<void> {
-    const existing = await this.departments.findOne({
-      managerId: new Types.ObjectId(managerId),
-      deletedAt: null,
-      ...(currentDepartmentId ? { _id: { $ne: currentDepartmentId } } : {}),
-    });
-    if (existing) throw new BadRequestException('Manager is already assigned to another department');
+    return;
   }
 
   private async clearDepartmentManager(
     managerId: Types.ObjectId,
     actorId: string,
   ): Promise<void> {
-    const department = await this.departments.findOne({
-      managerId,
-      deletedAt: null,
-    });
-    if (department) {
+    const departments = await this.departments.list(
+      { managerIds: managerId, deletedAt: null },
+      1,
+      100,
+    );
+    for (const department of departments.items) {
       await this.departments.updateById(department.id, {
-        $set: { managerId: null, updatedBy: new Types.ObjectId(actorId) },
+        $set: {
+          managerIds: (department.managerIds ?? []).filter(
+            (assignedManagerId) => assignedManagerId.toString() !== managerId.toString(),
+          ),
+          updatedBy: new Types.ObjectId(actorId),
+        },
       });
     }
   }
@@ -692,7 +831,10 @@ export class ResourcesService {
     const matches = await this.users.list(
       {
         _id: { $in: ids },
-        role: UserRole.EMPLOYEE,
+        $or: [
+          { roles: { $in: [UserRole.EMPLOYEE] } },
+          { role: UserRole.EMPLOYEE },
+        ],
         departmentId: new Types.ObjectId(departmentId),
         status: RecordStatus.ACTIVE,
         deletedAt: null,
@@ -702,6 +844,27 @@ export class ResourcesService {
     );
     if (matches.total !== ids.length) {
       throw new BadRequestException('Every project member must be an active employee in the department');
+    }
+  }
+
+  private async assertDepartmentEmployees(employeeIds: string[]): Promise<void> {
+    if (employeeIds.length === 0) return;
+    const ids = this.uniqueIds(employeeIds);
+    const matches = await this.users.list(
+      {
+        _id: { $in: ids },
+        $or: [
+          { roles: { $in: [UserRole.EMPLOYEE] } },
+          { role: UserRole.EMPLOYEE },
+        ],
+        status: RecordStatus.ACTIVE,
+        deletedAt: null,
+      },
+      1,
+      ids.length,
+    );
+    if (matches.total !== ids.length) {
+      throw new BadRequestException('Every assigned employee must be active');
     }
   }
 
@@ -751,6 +914,10 @@ export class ResourcesService {
 
   private uniqueIds(ids: string[]): Types.ObjectId[] {
     return [...new Set(ids)].map((id) => new Types.ObjectId(id));
+  }
+
+  private escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   private searchPattern(search?: string): RegExp | undefined {

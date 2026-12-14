@@ -1,9 +1,14 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { Request } from 'express';
-import { AuthenticatedUser } from './auth.types';
-import { ROLES_KEY } from './roles.decorator';
-import { UserRole } from '../database/schemas';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { Request } from "express";
+import { AuthenticatedUser } from "./auth.types";
+import { ROLES_KEY } from "./roles.decorator";
+import { UserRole } from "../database/schemas";
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -15,8 +20,12 @@ export class RolesGuard implements CanActivate {
       context.getClass(),
     ]);
     if (!roles?.length) return true;
-    const user = context.switchToHttp().getRequest<Request & { user?: AuthenticatedUser }>().user;
+    const user = context
+      .switchToHttp()
+      .getRequest<Request & { user?: AuthenticatedUser }>().user;
     if (user && roles.includes(user.role)) return true;
-    throw new ForbiddenException('You do not have permission to access this resource');
+    throw new ForbiddenException(
+      "You do not have permission to access this resource",
+    );
   }
 }
